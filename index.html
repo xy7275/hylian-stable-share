@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#9bbbd4" />
+  <title>海拉鲁 · 双子驿站｜四季可交互 3D 沙盘</title>
+  <script>
+    if (new URLSearchParams(location.search).has('shot')) {
+      document.documentElement.classList.add('shot');
+    }
+  </script>
+</head>
+<body>
+  <div id="stage">
+    <div id="sky" aria-hidden="true">
+      <div class="sky-aura"></div>
+      <div class="sky-stars"></div>
+      <div class="sky-cloud cloud-one"></div>
+      <div class="sky-cloud cloud-two"></div>
+      <div class="sky-cloud cloud-three"></div>
+      <svg class="dueling-ridge" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+        <path class="ridge ridge-far" d="M0 655 C85 626 140 584 210 600 C270 615 305 552 380 515 C430 490 470 540 530 520 C590 500 625 438 670 452 C710 466 724 522 777 490 C820 464 832 366 866 392 C892 414 890 544 932 530 C965 516 984 414 1024 350 C1048 311 1066 302 1082 340 C1100 380 1087 444 1124 430 C1150 420 1172 350 1204 318 C1228 294 1246 330 1260 395 C1278 470 1310 457 1362 415 C1390 393 1420 400 1440 420 L1440 900 L0 900 Z"/>
+        <path class="ridge ridge-mid" d="M0 742 C110 685 190 720 280 652 C360 592 430 650 510 670 C600 692 676 610 754 640 C837 672 880 724 970 688 C1070 648 1100 592 1190 621 C1280 650 1340 604 1440 645 L1440 900 L0 900 Z"/>
+        <path class="ridge ridge-near" d="M0 808 C140 770 250 790 340 770 C470 740 560 800 680 785 C790 770 870 740 970 770 C1080 802 1180 758 1290 760 C1360 760 1410 785 1440 780 L1440 900 L0 900 Z"/>
+      </svg>
+      <div class="sky-horizon"></div>
+    </div>
+    <canvas id="scene" aria-label="海拉鲁双子驿站三维沙盘"></canvas>
+    <canvas id="mistCanvas" aria-hidden="true"></canvas>
+    <div id="timeVeil" aria-hidden="true"></div>
+    <div id="weatherLayer" aria-hidden="true"></div>
+    <div id="vignette"></div>
+  </div>
+
+  <div id="loading">
+    <div class="loading-crest">
+      <svg viewBox="0 0 90 100" aria-hidden="true">
+        <path d="M14 89 C8 64 17 43 26 29 C21 20 22 8 28 0 C35 10 39 17 41 23 C48 19 58 18 66 24 C59 29 56 37 54 42 C75 40 88 37 91 51 C92 63 80 70 62 69 C51 66 45 61 40 60 C37 71 37 82 44 89 Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+        <circle cx="61" cy="37" r="4.2" fill="currentColor"/>
+      </svg>
+    </div>
+    <p class="loading-title">让马头慢慢升上帐篷屋顶</p>
+    <p class="loading-sub">把灯火和晚风轻轻摆好…</p>
+    <div class="loading-bar"><i></i></div>
+  </div>
+
+  <header class="hud topbar">
+    <div class="brand">
+      <div class="crest" aria-hidden="true">
+        <svg viewBox="0 0 90 100">
+          <path d="M14 89 C8 64 17 43 26 29 C21 20 22 8 28 0 C35 10 39 17 41 23 C48 19 58 18 66 24 C59 29 56 37 54 42 C75 40 88 37 91 51 C92 63 80 70 62 69 C51 66 45 61 40 60 C37 71 37 82 44 89 Z" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/>
+          <circle cx="61" cy="37" r="4.2" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <p class="eyebrow">DUELING PEAKS STABLE <span>·</span> HYRULE</p>
+        <h1>海拉鲁 <span>·</span> 双子驿站</h1>
+        <p class="subtitle">《旷野之息》的灯火 <b>／</b> 一座会呼吸的 3D 微缩驿站</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="pill journal-pill" id="openJournal" type="button" title="打开驿站手账：呀哈哈寻宝、料理图鉴、旅马档案与存档">✦ 手账 <span class="badge-num" id="journalPoints">0</span></button>
+      <button class="pill ghost" id="toggleImmersive" type="button" title="把喧嚣留在画外，全屏漫游驿站">⛶ 沉浸式</button>
+      <button class="pill christmas" id="toggleChristmas" type="button" title="点亮驿站的圣诞夜">🎄 圣诞</button>
+      <div class="music-group" id="musicGroup">
+        <button class="pill music" id="toggleMusic" type="button" aria-pressed="false" title="启停驿站背景音乐（点击篝火可切换到柴火声）">
+          <span class="music-note" aria-hidden="true">♪</span><span id="musicLabel">BGM · 待奏</span>
+          <span class="music-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+        <button class="pill music-arrow" id="toggleBgmMenu" type="button" aria-expanded="false" aria-controls="bgmMenu" title="选择曲目 / 循环模式">▾</button>
+        <div class="bgm-menu" id="bgmMenu" role="menu" hidden>
+          <div class="bgm-menu-head">
+            <span>驿站唱片 · 曲目</span>
+            <button type="button" class="bgm-loop-btn" id="bgmLoopBtn" title="切换列表循环 / 单曲循环">🔁 列表循环</button>
+          </div>
+          <div class="bgm-list" id="bgmList"></div>
+        </div>
+      </div>
+      <button class="pill board-pill" id="openBoard" type="button" title="在驿站留言簿上，留一句想说的话">✎ 留言</button>
+      <button class="pill" id="openPostcard" type="button" title="把当前这一幕做成一张可保存的驿站明信片">✉ 明信片</button>
+      <button class="pill" id="togglePhoto" type="button" title="拨开晨雾，让远山与树影随着指尖显露">
+        <span class="dot gold"></span><span>晨雾</span>
+      </button>
+      <button class="pill" id="toggleRotate" type="button" title="自动环绕沙盘">
+        <span class="dot teal"></span><span>环绕</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="hud season-bar" aria-label="四季切换">
+    <span class="season-caption">四时</span>
+    <button class="season-btn active" type="button" data-season="spring" aria-pressed="true" title="春季 · 花信"><span class="season-icon">春</span><span class="season-name">花信</span></button>
+    <button class="season-btn" type="button" data-season="summer" aria-pressed="false" title="夏季 · 晴昼"><span class="season-icon">夏</span><span class="season-name">晴昼</span></button>
+    <button class="season-btn" type="button" data-season="autumn" aria-pressed="false" title="秋季 · 金风"><span class="season-icon">秋</span><span class="season-name">金风</span></button>
+    <button class="season-btn" type="button" data-season="winter" aria-pressed="false" title="冬季 · 初雪"><span class="season-icon">冬</span><span class="season-name">初雪</span></button>
+  </nav>
+
+  <aside class="hud left-rail" aria-label="视角控制">
+    <p class="rail-title">视角</p>
+    <button class="view-btn active" type="button" data-view="reference"><span class="ico">◈</span><span>复原视角</span></button>
+    <button class="view-btn" type="button" data-view="traveler"><span class="ico">◇</span><span>旅人视角</span></button>
+    <button class="view-btn" type="button" data-view="overlook"><span class="ico">△</span><span>俯瞰沙盘</span></button>
+    <button class="view-btn" type="button" data-view="back"><span class="ico">◌</span><span>背面回望</span></button>
+    <div class="rail-rule"></div>
+    <button class="icon-btn" type="button" id="zoomIn" title="放大">＋</button>
+    <button class="icon-btn" type="button" id="zoomOut" title="缩小">－</button>
+    <div class="rail-rule"></div>
+    <button class="view-btn rail-tool" id="toggleTour" type="button" aria-pressed="false" title="让镜头带着你把驿站热点走一遍"><span class="ico">➤</span><span>旅人巡游</span></button>
+    <button class="view-btn rail-tool" id="toggleSkyPanel" type="button" aria-pressed="false" title="打开天色与天气控制"><span class="ico">☼</span><span>天色 <em class="rail-clock" id="railClock">13:55</em></span></button>
+  </aside>
+
+  <aside class="hud info-card hidden" id="infoCard">
+    <div class="card-top">
+      <span class="card-kicker" id="cardKicker">双子驿站 · 欢迎</span>
+      <button class="close-btn" id="closeCard" type="button" aria-label="收起信息">×</button>
+    </div>
+    <h2 id="cardTitle">远远就能认出的马头圆帐</h2>
+    <p id="cardBody">十二根木柱撑起拼布圆顶，屋顶的草束马头是旅人最熟悉的归途路标。灯火、汤锅、花结帘与晚风，把这座小小的驿站围成一处可以安心歇脚的地方。</p>
+    <div class="tags" id="cardTags"><span>拼布圆帐</span><span>暖灯与旅人</span><span>微缩沙盘</span></div>
+    <div class="card-quick-actions" id="cardQuickActions" hidden></div>
+    <p class="card-tip">直接点击 3D 沙盘里的马头、铜铃、篝火、旅马或小机关，听驿站的回声。</p>
+
+    <div class="camp-game" id="campGame" hidden>
+      <div class="camp-game-head">
+        <p class="camp-game-kicker">CAMP KITCHEN <span>·</span> 篝火料理</p>
+        <div class="camp-steps" aria-hidden="true"><i></i><i></i><i></i></div>
+      </div>
+      <p class="camp-game-title" id="campGameTitle">挑 2～3 样食材下锅吧</p>
+      <p class="camp-game-copy" id="campGameCopy">不同搭配会煮出不同料理；乱放木柴可能会有奇怪惊喜。</p>
+      <div class="ingredient-grid" id="ingredientGrid"></div>
+      <div class="selected-pot" id="selectedPot"></div>
+      <div class="camp-btn-row">
+        <button class="camp-action" id="campAction" type="button">点燃开煮</button>
+        <button class="camp-secondary" id="campClear" type="button">重选</button>
+      </div>
+      <div class="timing-bar" id="timingBar" hidden>
+        <div class="timing-track">
+          <div class="timing-sweet"></div>
+          <div class="timing-cursor" id="timingCursor"></div>
+        </div>
+        <span class="timing-label">指针滑进金区时点击「正好出锅」可触发大成功！</span>
+      </div>
+      <div class="dish-result" id="dishResult" hidden></div>
+    </div>
+
+    <div class="horse-bond" id="horseBondPanel" hidden>
+      <div class="camp-game-head">
+        <p class="camp-game-kicker">STABLE COMPANION <span>·</span> 旅马羁绊</p>
+        <span class="bond-badge" id="horseBondLabel">亲密度 Lv.1</span>
+      </div>
+      <div class="horse-name-row">
+        <input id="horseNameInput" type="text" maxlength="12" placeholder="给爱马起个名字…" aria-label="旅马名字" />
+        <button class="camp-secondary" id="horseNameSave" type="button">记下</button>
+      </div>
+      <div class="bond-bar" aria-hidden="true"><i id="horseBondFill"></i></div>
+      <div class="camp-btn-row">
+        <button class="camp-action" id="horseFeedBtn" type="button">喂苹果 🍎</button>
+        <button class="camp-secondary" id="horsePetBtn" type="button">抚摸梳毛</button>
+      </div>
+      <p class="horse-sub-label">马鞍配色（点击切换）</p>
+      <div class="saddle-row" id="saddleRow"></div>
+    </div>
+  </aside>
+
+  <aside class="board-ticker" id="boardTicker" aria-label="驿站留言轮播">
+    <div class="ticker-head">
+      <p class="ticker-kicker">STATION NOTES <span>·</span> 驿站夜话</p>
+      <button class="ticker-close" id="closeTicker" type="button" aria-label="收起留言轮播">×</button>
+    </div>
+    <div class="ticker-slide" id="tickerSlide">
+      <p class="ticker-text" id="tickerText"></p>
+      <div class="ticker-meta">
+        <time id="tickerTime"></time>
+        <span class="ticker-count" id="tickerCount"></span>
+      </div>
+    </div>
+    <div class="ticker-progress" aria-hidden="true"><i id="tickerProgress"></i></div>
+  </aside>
+
+  <div id="treeNotes" class="tree-notes" aria-label="圣诞树上的留言木牌"></div>
+  <div id="tourBadge" class="tour-badge" role="status"><span class="tour-dot"></span><span id="tourLabel">旅人巡游</span><span class="tour-hint">点击画面接管</span></div>
+
+  <aside id="skyPanel" class="sky-panel" aria-label="天色与天气控制">
+    <div class="sky-panel-head">
+      <span class="sky-panel-kicker" id="skyClock">13:55</span>
+      <span id="skyMood">晴昼</span>
+    </div>
+    <input id="skyTime" type="range" min="0" max="100" step="0.1" value="33" aria-label="天色时间" />
+    <div class="sky-ticks"><span>06:00</span><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span></div>
+    <div class="time-speed-row" id="timeSpeedRow" role="group" aria-label="时间流速">
+      <button class="speed-btn" type="button" data-speed="pause">暂停</button>
+      <button class="speed-btn active" type="button" data-speed="normal">1分=1时</button>
+      <button class="speed-btn" type="button" data-speed="fast">10秒=1时</button>
+      <button class="speed-btn" type="button" data-speed="real">现实</button>
+    </div>
+    <div class="weather-row" role="group" aria-label="天气">
+      <button class="weather-btn active" type="button" data-weather="clear">晴</button>
+      <button class="weather-btn" type="button" data-weather="rain">雨</button>
+      <button class="weather-btn" type="button" data-weather="snow">雪</button>
+    </div>
+    <div class="sky-volume-row">
+      <label for="audioVolume">音量</label>
+      <input id="audioVolume" type="range" min="0" max="100" value="70" aria-label="音频音量" />
+      <span id="audioVolumeVal">70%</span>
+    </div>
+  </aside>
+
+  <div id="hotspots" aria-label="场景热点"></div>
+
+  <nav class="hud dock" aria-label="场景导览">
+    <span class="dock-label">探索导览</span>
+    <div id="dockChips"></div>
+  </nav>
+
+  <footer class="hud hints">
+    <span><kbd>左键拖拽</kbd> 环绕</span>
+    <span><kbd>滚轮</kbd> 缩放</span>
+    <span><kbd>右键拖拽</kbd> 平移</span>
+    <span><kbd>轻点模型 / 微光</kbd> 互动寻宝</span>
+    <span class="sep">✦</span>
+    <span class="credit">粉丝概念沙盘 · 非任天堂官方素材</span>
+  </footer>
+
+  <div id="idleVeil" role="status" aria-live="polite">
+    <p class="idle-kicker" id="idleKicker">STABLE STILLNESS · 驿站静时</p>
+    <p class="idle-quote" id="idleQuote">炉火还亮着，你可以多坐一会儿。</p>
+    <p class="idle-return">轻轻动一下，驿站就回到眼前。</p>
+  </div>
+  <button id="immersiveExit" type="button">退出沉浸式 <span>Esc</span></button>
+
+  <div id="christmasUnwrap" aria-hidden="true">
+    <div class="unwrap-stars" aria-hidden="true"></div>
+    <div class="unwrap-gift" aria-hidden="true">
+      <div class="unwrap-lid"><i></i><i></i></div>
+      <div class="unwrap-box"></div>
+    </div>
+    <p class="unwrap-kicker">A LITTLE CHRISTMAS GIFT</p>
+    <p class="unwrap-title">拆开驿站的圣诞夜</p>
+  </div>
+
+  <div id="boardModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="boardTitle">
+    <div class="modal-card book-modal-card">
+      <div class="modal-head book-modal-head">
+        <div>
+          <p class="eyebrow">STABLE JOURNAL GUESTBOOK · 驿站手帐留言册</p>
+          <h2 id="boardTitle">林克，把今天记进手帐吧</h2>
+        </div>
+        <button class="close-btn" id="closeBoard" type="button" aria-label="关闭手帐留言册">×</button>
+      </div>
+
+      <!-- Compact DIY journal styling toolbar -->
+      <div class="diy-toolbar" id="diyToolbar" aria-label="手帐风格 DIY">
+        <div class="diy-group">
+          <span class="diy-label">纸张</span>
+          <button type="button" class="diy-swatch paper-sw active" data-paper="parchment" title="羊皮古卷">古卷</button>
+          <button type="button" class="diy-swatch paper-sw" data-paper="kraft" title="森林牛皮">牛皮</button>
+          <button type="button" class="diy-swatch paper-sw" data-paper="sakura" title="樱花信笺">樱笺</button>
+          <button type="button" class="diy-swatch paper-sw" data-paper="starry" title="星夜靛纸">星夜</button>
+        </div>
+        <div class="diy-group">
+          <span class="diy-label">底纹</span>
+          <button type="button" class="diy-swatch active" data-pattern="lined" title="横线">横线</button>
+          <button type="button" class="diy-swatch" data-pattern="dotted" title="点阵">点阵</button>
+          <button type="button" class="diy-swatch" data-pattern="grid" title="方格">方格</button>
+        </div>
+        <div class="diy-group">
+          <span class="diy-label">胶带</span>
+          <button type="button" class="diy-swatch tape-sw active" data-tape="gold" title="海拉鲁金纹">金纹</button>
+          <button type="button" class="diy-swatch tape-sw" data-tape="floral" title="碎花和纸">碎花</button>
+          <button type="button" class="diy-swatch tape-sw" data-tape="plaid" title="暖红格子">格子</button>
+          <button type="button" class="diy-swatch tape-sw" data-tape="star" title="星月鎏金">星月</button>
+        </div>
+        <div class="diy-group">
+          <span class="diy-label">墨水</span>
+          <button type="button" class="diy-swatch ink-dot active" data-ink="walnut" title="胡桃墨棕" style="--dot:#4a2b19"></button>
+          <button type="button" class="diy-swatch ink-dot" data-ink="pine" title="林间松绿" style="--dot:#1f4b38"></button>
+          <button type="button" class="diy-swatch ink-dot" data-ink="madder" title="茜草红棕" style="--dot:#7c2924"></button>
+          <button type="button" class="diy-swatch ink-dot" data-ink="cobalt" title="海蓝钢笔" style="--dot:#1e3a66"></button>
+        </div>
+      </div>
+
+      <!-- Open two-page leather-bound journal with 3D flip sheet -->
+      <div class="journal-book" id="journalBook" data-paper="parchment" data-pattern="lined" data-tape="gold" data-ink="walnut">
+        <div class="book-ribbon" aria-hidden="true"></div>
+        <div class="book-spine" aria-hidden="true"></div>
+
+        <!-- Left page: paginated travel entries -->
+        <section class="book-page book-page-left" aria-label="旅途往事">
+          <div class="page-head">
+            <span class="page-tag">旅途往事 · ARCHIVE</span>
+            <span class="page-num" id="bookPageNum">第 1 / 1 页</span>
+          </div>
+          <div class="book-entries" id="boardMessages" aria-live="polite"></div>
+          <div class="page-nav">
+            <button type="button" class="page-turn-btn" id="bookPrevBtn" aria-label="上一页">◀ 上一页</button>
+            <span class="page-nav-hint">点击纸角或 ← / → 翻页</span>
+            <button type="button" class="page-turn-btn" id="bookNextBtn" aria-label="下一页">下一页 ▶</button>
+          </div>
+          <button type="button" class="page-corner-peel" id="pageCornerPeel" title="翻向下一页" aria-label="点击卷角翻页"></button>
+        </section>
+
+        <!-- Right page: write new DIY entry -->
+        <section class="book-page book-page-right" aria-label="落笔留念">
+          <div class="page-head">
+            <span class="page-tag">落笔留念 · NEW NOTE</span>
+            <span class="page-date" id="bookToday">今日手记</span>
+          </div>
+          <form id="boardForm" class="book-form">
+            <p class="book-quote">“把行囊放一放，留一段今日的微风与炉火。”</p>
+            <div class="stamp-picker" id="stampPicker" role="group" aria-label="选择心情贴纸">
+              <button type="button" class="stamp-btn active" data-stamp="🔥" title="暖炉">🔥</button>
+              <button type="button" class="stamp-btn" data-stamp="🐴" title="旅马">🐴</button>
+              <button type="button" class="stamp-btn" data-stamp="🌿" title="呀哈哈">🌿</button>
+              <button type="button" class="stamp-btn" data-stamp="⭐" title="星空">⭐</button>
+              <button type="button" class="stamp-btn" data-stamp="🍎" title="苹果">🍎</button>
+              <button type="button" class="stamp-btn" data-stamp="✉" title="寄思">✉</button>
+            </div>
+            <label class="board-label" for="boardInput">写下今日的一句话</label>
+            <textarea id="boardInput" class="board-input" maxlength="240" rows="5" placeholder="可以是一件小事、一阵风、或一句没说出口的话…"></textarea>
+            <div class="board-form-row">
+              <span class="board-count" id="boardCount">0 / 240</span>
+              <button class="board-submit" type="submit">封存入册</button>
+            </div>
+          </form>
+          <p class="book-hint">手帐留言与 DIY 风格均保存在本地浏览器，下次推门依然如故。</p>
+        </section>
+
+        <div class="book-page-shadow" id="bookPageShadow" aria-hidden="true"></div>
+        <div class="book-flip-sheet" id="bookFlipSheet" aria-hidden="true" inert></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="postcardModal" class="modal postcard-modal" role="dialog" aria-modal="true" aria-labelledby="postcardTitle">
+    <div class="modal-card postcard-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">A POSTCARD FROM THE STABLE · 驿站明信片</p>
+          <h2 id="postcardTitle">把这一晚寄给自己</h2>
+        </div>
+        <button class="close-btn" id="closePostcard" type="button" aria-label="关闭明信片">×</button>
+      </div>
+      <canvas id="postcardCanvas" width="1600" height="1000"></canvas>
+      <div class="postcard-actions">
+        <label class="postcard-check">
+          <input type="checkbox" id="postcardIncludeDish" checked />
+          <span>附上今日招牌料理</span>
+        </label>
+        <span class="postcard-hint">明信片会合成当前季节、天色、晨雾与最新留言。</span>
+        <button class="board-submit" id="downloadPostcard" type="button">保存明信片</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="journalModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+    <div class="modal-card journal-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">STABLE JOURNAL · 驿站手账</p>
+          <h2 id="journalTitle">旅途与炉火的小记录</h2>
+        </div>
+        <button class="close-btn" id="closeJournal" type="button" aria-label="关闭驿站手账">×</button>
+      </div>
+      <div class="journal-summary" id="journalSummary"></div>
+      <div class="journal-tabs" role="tablist">
+        <button class="journal-tab active" type="button" data-tab="korok" role="tab" aria-selected="true">呀哈哈寻宝</button>
+        <button class="journal-tab" type="button" data-tab="recipes" role="tab" aria-selected="false">料理图鉴</button>
+        <button class="journal-tab" type="button" data-tab="horse" role="tab" aria-selected="false">旅马档案</button>
+        <button class="journal-tab" type="button" data-tab="save" role="tab" aria-selected="false">存档码</button>
+      </div>
+      <div class="journal-body" id="journalBody"></div>
+    </div>
+  </div>
+
+  <div id="hoverTip" role="tooltip" aria-hidden="true"></div>
+
+  <div id="interiorBar" class="interior-bar" aria-label="圆帐内预览导航" hidden>
+    <span class="interior-badge">⛺ 圆帐内景 · 照片墙</span>
+    <span class="interior-hint">拖拽环顾四周，点击木框查看或更换画作</span>
+    <div class="interior-actions">
+      <button class="pill" id="interiorOpenGallery" type="button">🖼 浏览相框</button>
+      <button class="pill" id="exitInteriorBtn" type="button">走出圆帐 <span>Esc</span></button>
+    </div>
+  </div>
+
+  <div id="photoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="photoModalTitle" aria-hidden="true">
+    <div class="modal-card photo-card">
+      <div class="modal-head">
+        <div>
+          <p class="eyebrow">TENT PHOTO WALL · 驿站照片墙</p>
+          <h2 id="photoModalTitle">旅途画框 · 留影收藏</h2>
+        </div>
+        <button class="close-btn" id="photoCloseBtn" type="button" aria-label="关闭画框编辑">×</button>
+      </div>
+      <div class="photo-layout">
+        <div class="photo-frame-preview">
+          <span class="photo-slot-badge" id="photoSlotBadge">画框 1 / 6</span>
+          <img id="photoPreviewImg" alt="画框预览" />
+        </div>
+        <div class="photo-form">
+          <label class="photo-label" for="photoTitleInput">画作标题</label>
+          <input id="photoTitleInput" type="text" maxlength="22" placeholder="为这张画面起个名字…" />
+          <label class="photo-label" for="photoCaptionInput">旅人注脚</label>
+          <textarea id="photoCaptionInput" rows="3" maxlength="120" placeholder="记下当时的天气、心情或见闻…"></textarea>
+          <input id="photoFileInput" type="file" accept="image/*" hidden />
+          <div class="photo-btn-grid">
+            <button class="camp-action" id="photoCaptureBtn" type="button">📸 拍下当前沙盘挂入此框</button>
+            <button class="camp-secondary" id="photoUploadBtn" type="button">🖼 上传本地照片</button>
+            <button class="camp-secondary" id="photoDownloadBtn" type="button">⬇ 下载画作</button>
+            <button class="camp-secondary" id="photoResetBtn" type="button">↺ 恢复默认画作</button>
+          </div>
+          <div class="photo-save-row">
+            <button class="board-submit" id="photoSaveBtn" type="button">保存标题与注脚</button>
+          </div>
+          <p class="board-hint">自定义图片会压缩为本地 JPEG 存于当前浏览器，下次进帐依然可见。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="errorPanel" role="alert"></div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>

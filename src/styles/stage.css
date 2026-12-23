@@ -1,0 +1,331 @@
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 46%, transparent 42%, rgba(45, 25, 34, .20) 100%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px);
+  mix-blend-mode: multiply;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+/* Sky background gets subtle time-of-day filter while 3D lights stay real & luminous */
+#sky {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 56% 48% at 58% 33%, color-mix(in srgb, var(--sky-glow) 76%, transparent) 0%, transparent 72%),
+    radial-gradient(ellipse 78% 72% at 55% 42%, var(--sky-low) 0%, var(--sky-mid) 36%, var(--sky-top) 72%, var(--sky-bottom) 100%);
+  filter: brightness(var(--sky-brightness, 1)) saturate(var(--sky-saturation, 1)) hue-rotate(var(--sky-hue, 0deg));
+  transition: filter .55s ease;
+}
+
+#scene {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+  touch-action: none;
+  cursor: grab;
+  transition: filter .65s ease;
+}
+#scene:active { cursor: grabbing; }
+#scene.interactive-hover { cursor: pointer; }
+
+#mistCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity .8s ease;
+}
+
+#timeVeil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(180deg, #041432, #16375f 42%, rgba(28, 47, 78, .64) 70%, rgba(33, 27, 46, .4));
+  transition: opacity .55s ease;
+}
+
+#weatherLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity .55s ease;
+}
+body.weather-rain #weatherLayer { opacity: 1; }
+
+.rain-drop {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+}
+body.weather-rain .rain-drop { display: block; }
+
+.rain-drop {
+  top: -20vh;
+  width: 1px;
+  height: var(--len, 60px);
+  opacity: var(--op, .6);
+  background: linear-gradient(180deg, rgba(195,224,255,0), rgba(207,232,255,.87));
+  animation: rainFall var(--dur, 1.1s) linear var(--delay, 0s) infinite;
+}
+
+@keyframes rainFall {
+  from { transform: translate3d(8vw, -20vh, 0) rotate(12deg); }
+  to { transform: translate3d(-7vw, 116vh, 0) rotate(12deg); }
+}
+
+#vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(55, 32, 38, .26) 0%, transparent 18%, transparent 78%, rgba(41, 24, 31, .46) 100%),
+    linear-gradient(90deg, rgba(51, 30, 36, .28) 0%, transparent 19%, transparent 82%, rgba(51, 30, 36, .20) 100%);
+}
+
+#fxLayer {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  pointer-events: none;
+  overflow: hidden;
+}
+.floating-glyph {
+  position: absolute;
+  display: block;
+  line-height: 1;
+  pointer-events: none;
+  color: var(--gold);
+  text-shadow: 0 0 10px currentColor, 0 2px 6px rgba(55, 28, 18, .42);
+  animation: floatingGlyph 1.8s cubic-bezier(.17, .74, .36, 1) forwards;
+  opacity: 0;
+}
+@keyframes floatingGlyph {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.55) rotate(-8deg); }
+  18% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--drift)), var(--rise)) scale(1.1) rotate(13deg); }
+}
+
+.sky-aura {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--sun-x, 75%) var(--sun-y, 20%), color-mix(in srgb, var(--sun-color) 78%, transparent) 0%, transparent 24%);
+  opacity: .78;
+  filter: blur(8px);
+  animation: auraBreathe 8s ease-in-out infinite alternate;
+}
+
+.sky-stars {
+  position: absolute;
+  inset: 0 0 28% 0;
+  opacity: calc(var(--star-opacity) + var(--time-star-boost, 0));
+  mix-blend-mode: screen;
+  background-repeat: no-repeat;
+  background-image:
+    radial-gradient(1.6px 1.6px at 12% 22%, #fff8e7 50%, transparent 52%),
+    radial-gradient(1.3px 1.3px at 22% 42%, #fff4dd 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 31% 17%, #fff8e7 50%, transparent 52%),
+    radial-gradient(1.8px 1.8px at 43% 29%, #fff6e3 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 51% 12%, #fff9ec 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 62% 24%, #fff2dc 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 69% 13%, #fff8e7 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 81% 28%, #fff2dc 50%, transparent 52%),
+    radial-gradient(1.7px 1.7px at 90% 16%, #fff8e7 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 17% 9%, #fff4dd 50%, transparent 52%),
+    radial-gradient(1.2px 1.2px at 58% 43%, #fff8e7 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 86% 45%, #fff4dd 50%, transparent 52%),
+    radial-gradient(1.4px 1.4px at 38% 8%, #fff8e7 50%, transparent 52%),
+    radial-gradient(1.1px 1.1px at 74% 38%, #fff4dd 50%, transparent 52%);
+  animation: starsTwinkle 5.5s ease-in-out infinite alternate;
+}
+
+.sky-cloud {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(24px);
+  mix-blend-mode: screen;
+  opacity: var(--cloud-opacity);
+}
+.cloud-one {
+  left: 3%;
+  top: 12%;
+  width: 40vw;
+  height: 15vw;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,242,226,.76), transparent 69%);
+  animation: cloudDrift 38s ease-in-out infinite alternate;
+}
+.cloud-two {
+  right: -6%;
+  top: 35%;
+  width: 36vw;
+  height: 12vw;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,231,207,.55), transparent 68%);
+  animation: cloudDrift 48s ease-in-out -8s infinite alternate-reverse;
+}
+.cloud-three {
+  left: 24%;
+  top: 51%;
+  width: 32vw;
+  height: 10vw;
+  background: radial-gradient(ellipse at 50% 50%, rgba(255,241,225,.42), transparent 68%);
+  animation: cloudDrift 56s ease-in-out -17s infinite alternate;
+}
+
+.dueling-ridge {
+  position: absolute;
+  inset: 0;
+  width: 108%;
+  left: -4%;
+  height: 100%;
+  opacity: .82;
+  filter: blur(1.1px) saturate(.94);
+}
+.ridge { transition: transform .18s linear; will-change: transform; }
+.ridge-far { fill: var(--ridge-far); opacity: .42; transform: translateX(calc(var(--ridge-shift) * .35)); }
+.ridge-mid { fill: var(--ridge-mid); opacity: .58; transform: translateX(calc(var(--ridge-shift) * .72)); }
+.ridge-near { fill: var(--ridge-near); opacity: .58; transform: translateX(calc(var(--ridge-shift) * 1.1)); }
+
+.sky-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 36%;
+  background: linear-gradient(180deg, transparent 0%, rgba(255,235,211,.16) 100%);
+}
+body.season-shift #sky { animation: seasonWash .85s ease-out; }
+
+@keyframes auraBreathe { from { opacity: .58; transform: scale(.96); } to { opacity: .94; transform: scale(1.04); } }
+@keyframes starsTwinkle { from { opacity: calc((var(--star-opacity) + var(--time-star-boost, 0)) * .64); } to { opacity: calc(var(--star-opacity) + var(--time-star-boost, 0)); } }
+@keyframes cloudDrift { from { transform: translate3d(-2vw, 0, 0) scale(1); } to { transform: translate3d(6vw, 1vw, 0) scale(1.08); } }
+@keyframes seasonWash { 0% { filter: brightness(1.15) saturate(1.16); } 100% { filter: brightness(var(--sky-brightness, 1)) saturate(var(--sky-saturation, 1)) hue-rotate(var(--sky-hue, 0deg)); } }
+
+/* Loading / Error */
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 42%, #e2ada0, #bf8580 66%, #a36f70);
+  color: #fff2dc;
+  transition: opacity .75s ease, visibility .75s;
+}
+#loading.done { opacity: 0; visibility: hidden; pointer-events: none; }
+.loading-crest {
+  width: 70px;
+  height: 82px;
+  color: #ffe3b2;
+  border: 1px solid rgba(255, 226, 180, .55);
+  border-radius: 38px 38px 34px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(45, 45, 41, .3);
+  box-shadow: 0 0 40px rgba(255, 208, 149, .16);
+}
+.loading-crest svg { width: 46px; height: 54px; }
+.loading-title { font-family: var(--serif); font-size: 22px; letter-spacing: .1em; margin: 21px 0 4px; text-shadow: 0 2px 14px rgba(61, 35, 38, .34); }
+.loading-sub { margin: 0; font-size: 11px; letter-spacing: .16em; opacity: .8; }
+.loading-bar { width: 155px; height: 2px; border-radius: 4px; background: rgba(255, 233, 207, .22); margin-top: 22px; overflow: hidden; }
+.loading-bar i { display: block; width: 44%; height: 100%; background: #ffe1ae; border-radius: inherit; animation: loadbar 1.2s ease-in-out infinite alternate; }
+@keyframes loadbar { from { transform: translateX(-20%); } to { transform: translateX(160%); } }
+
+#errorPanel {
+  position: fixed;
+  z-index: 200;
+  left: 20px;
+  right: 20px;
+  bottom: 20px;
+  display: none;
+  padding: 15px;
+  border-radius: 12px;
+  background: #381e25;
+  border: 1px solid #d99183;
+  color: #ffe8df;
+  font: 12px/1.6 Consolas, monospace;
+  white-space: pre-wrap;
+}
+
+body.interior-mode .hud,
+body.interior-mode #hotspots,
+body.interior-mode #treeNotes,
+body.interior-mode #skyPanel,
+body.interior-mode #boardTicker,
+body.interior-mode #mistCanvas,
+body.interior-mode #weatherLayer {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+body.interior-mode #sky {
+  filter: brightness(0.28) saturate(0.75);
+}
+
+#hoverTip {
+  position: fixed;
+  z-index: 42;
+  left: 0;
+  top: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(34, 24, 22, .88);
+  border: 1px solid rgba(255, 222, 168, .38);
+  color: #fff2da;
+  font-size: 11px;
+  letter-spacing: .04em;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -135%);
+  transition: opacity .15s ease;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .28);
+  white-space: nowrap;
+}
+#hoverTip.visible { opacity: 1; }
+
+.card-quick-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 6px;
+}
+.card-quick-actions[hidden] { display: none; }
+
+/* Screenshot mode */
+body.shot,
+html.shot body {
+  background: radial-gradient(ellipse 82% 75% at 56% 45%, #e5b2a5 0%, #d8a096 38%, #cb8e87 66%, #b97e7a 100%);
+}
+body.shot::after,
+html.shot body::after { display: none; }
+body.shot .hud,
+body.shot #hotspots,
+body.shot #loading,
+html.shot body .hud,
+html.shot body #hotspots,
+html.shot body #loading { display: none !important; }

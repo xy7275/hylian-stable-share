@@ -1,0 +1,3 @@
+# Keep the generated offline build byte-for-byte stable across platforms.
+/hylian-stable.html binary linguist-generated=true
+*.mp3 binary

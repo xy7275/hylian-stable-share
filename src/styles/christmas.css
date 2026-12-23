@@ -1,0 +1,104 @@
+/* Leave the glass unobstructed at a distance. The meshes and dock remain interactive. */
+body.globe-view #hotspots, body.globe-view #treeNotes { visibility: hidden; opacity: 0; }
+body.globe-view .hotspot, body.globe-view .tree-note { pointer-events: none; }
+body.globe-view #idleVeil { padding-bottom: clamp(10px, 2vh, 25px); }
+body.globe-view .idle-quote { font-size: clamp(15px, 1.65vw, 23px); }
+body.globe-view .idle-kicker { margin-bottom: 4px; }
+body.globe-view .idle-return { margin-top: 5px; }
+
+/* One-click Christmas unboxing animation */
+#christmasUnwrap {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 43%, #421a26 0%, #1c1824 48%, #090f16 100%);
+}
+#christmasUnwrap.show { opacity: 1; visibility: visible; animation: unwrapStage 2.35s ease both; }
+#christmasUnwrap::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  opacity: .58;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,.86) 0 1.7px, transparent 2.7px),
+    radial-gradient(circle, rgba(255,223,164,.72) 0 1.8px, transparent 2.9px);
+  background-size: 185px 145px, 270px 225px;
+  background-position: 20px 30px, 84px 10px;
+  animation: unwrapSnow 5s linear infinite;
+}
+#christmasUnwrap::after {
+  content: "";
+  position: absolute;
+  width: 68vmin;
+  height: 68vmin;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,211,134,.36) 0%, rgba(255,166,98,.12) 38%, transparent 68%);
+  filter: blur(5px);
+}
+#christmasUnwrap > :not(.unwrap-stars) { position: relative; z-index: 1; }
+.unwrap-stars { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.unwrap-stars::before, .unwrap-stars::after { content: "✦"; position: absolute; color: #ffdc92; text-shadow: 0 0 18px #ffbc5e; font-size: 21px; opacity: 0; }
+.unwrap-stars::before { left: 26%; top: 31%; }
+.unwrap-stars::after { right: 24%; top: 26%; font-size: 13px; }
+.unwrap-gift { position: relative; width: 216px; height: 184px; transform-origin: 50% 95%; opacity: 0; }
+.unwrap-box {
+  position: absolute;
+  left: 18px;
+  bottom: 0;
+  width: 180px;
+  height: 125px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #c7313a 0%, #931a24 56%, #701019 100%);
+  box-shadow: inset 0 0 0 2px rgba(255,224,163,.28), inset 0 -16px 28px rgba(0,0,0,.28), 0 36px 70px rgba(0,0,0,.45);
+}
+.unwrap-box::before, .unwrap-box::after { content: ""; position: absolute; background: linear-gradient(90deg, #d6a044, #ffe6a6 45%, #bd8a37); box-shadow: 0 0 18px rgba(255,208,117,.35); }
+.unwrap-box::before { left: 50%; top: 0; bottom: 0; width: 30px; transform: translateX(-50%); }
+.unwrap-box::after { left: 0; right: 0; top: 48%; height: 24px; transform: translateY(-50%); }
+.unwrap-lid {
+  position: absolute;
+  left: 0;
+  top: 35px;
+  width: 216px;
+  height: 58px;
+  z-index: 2;
+  transform-origin: 50% 100%;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #de3c46 0%, #ae202b 50%, #7e1219 100%);
+  box-shadow: inset 0 2px 0 rgba(255,229,174,.35), 0 15px 30px rgba(0,0,0,.35);
+  opacity: 0;
+}
+.unwrap-lid::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; transform: translateX(-50%); background: linear-gradient(180deg, #ffe4a0, #d2a348); }
+.unwrap-lid::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 14px; transform: translateY(-50%); background: linear-gradient(90deg, #e7b65a, #ffe3a0 45%, #c8963d); }
+.unwrap-lid i { position: absolute; top: -29px; width: 55px; height: 40px; border: 9px solid #f5cc73; border-radius: 62% 62% 10% 62%; box-shadow: 0 4px 10px rgba(0,0,0,.2); }
+.unwrap-lid i:first-child { left: 44px; transform: rotate(-18deg); }
+.unwrap-lid i:last-child { right: 44px; transform: rotate(70deg) scaleX(-1); }
+.unwrap-kicker { margin: 0; font-size: 10.5px; letter-spacing: .36em; color: #e6c48e; opacity: 0; }
+.unwrap-title { margin: 0; font-family: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif; font-size: clamp(29px, 4vw, 48px); letter-spacing: .17em; color: #fff2d7; text-shadow: 0 6px 34px rgba(0,0,0,.45); opacity: 0; }
+
+#christmasUnwrap.show::after { animation: unwrapHalo 2.35s ease both; }
+#christmasUnwrap.show .unwrap-gift { animation: unwrapGift 2.35s cubic-bezier(.2,.76,.25,1) both; }
+#christmasUnwrap.show .unwrap-lid { animation: unwrapLid 2.35s cubic-bezier(.22,.72,.22,1) both; }
+#christmasUnwrap.show .unwrap-kicker { animation: unwrapWords 2.35s ease both; }
+#christmasUnwrap.show .unwrap-title { animation: unwrapWords 2.35s ease both; animation-delay: .10s; }
+#christmasUnwrap.show .unwrap-stars::before { animation: unwrapSpark 2.35s ease both; animation-delay: .16s; }
+#christmasUnwrap.show .unwrap-stars::after { animation: unwrapSpark 2.35s ease both; animation-delay: .46s; }
+
+@keyframes unwrapStage { 0% { opacity: 0; } 8% { opacity: 1; } 66% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes unwrapGift { 0% { opacity: 0; transform: translateY(34px) scale(.68); } 14% { opacity: 1; transform: translateY(0) scale(1.045); } 24%, 59% { transform: translateY(0) scale(1); } 70% { transform: translateY(11px) scale(.94); } 100% { opacity: 0; transform: translateY(-46px) scale(1.1); } }
+@keyframes unwrapLid { 0%, 28% { transform: translateY(0) rotate(0); opacity: 1; } 40% { transform: translateY(-15px) rotate(-1.5deg); opacity: 1; } 61% { transform: translateY(-92px) rotate(-8deg); opacity: 1; } 100% { transform: translateY(-235px) rotate(-18deg); opacity: 0; } }
+@keyframes unwrapHalo { 0% { opacity: 0; transform: scale(.45); } 30% { opacity: .55; } 64% { opacity: .85; transform: scale(1.04); } 100% { opacity: 0; transform: scale(1.45); } }
+@keyframes unwrapSnow { from { transform: translateY(-7%); } to { transform: translateY(7%); } }
+@keyframes unwrapWords { 0% { opacity: 0; transform: translateY(10px); } 18%, 66% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes unwrapSpark { 0% { opacity: 0; transform: scale(.2) rotate(0deg); } 30%, 70% { opacity: 1; transform: scale(1) rotate(35deg); } 100% { opacity: 0; transform: scale(1.7) rotate(85deg); } }
+
+body.christmas .idle-kicker { color: #ffd596; }
+body.christmas .idle-quote { color: #fff1d7; text-shadow: 0 5px 34px rgba(255,168,88,.30); }

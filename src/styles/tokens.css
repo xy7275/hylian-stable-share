@@ -1,0 +1,87 @@
+:root {
+  --ink: #fff2dc;
+  --muted: #e9cfbf;
+  --gold: #f1c988;
+  --gold-deep: #b58450;
+  --teal: #7ed8c8;
+  --teal-deep: #184e4b;
+  --panel: rgba(45, 31, 35, .72);
+  --panel-strong: rgba(35, 25, 29, .9);
+  --line: rgba(255, 226, 183, .2);
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "KaiTi", "SimSun", serif;
+  --sans: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --sky-top: #9bbbd4;
+  --sky-mid: #e8c6d0;
+  --sky-low: #e7b7ac;
+  --sky-bottom: #c58e8e;
+  --sky-glow: #ffe2cf;
+  --sun-color: #ffe9c8;
+  --ridge-far: #647a9a;
+  --ridge-mid: #596e86;
+  --ridge-near: #495769;
+  --star-opacity: .22;
+  --cloud-opacity: .44;
+  --season-accent: #ffd0db;
+  --ridge-shift: 0px;
+}
+
+html[data-season="summer"] {
+  --sky-top: #225f7b;
+  --sky-mid: #559ca1;
+  --sky-low: #aecfa9;
+  --sky-bottom: #d9bd8d;
+  --sky-glow: #ffe5a1;
+  --sun-color: #fff1b8;
+  --ridge-far: #375e70;
+  --ridge-mid: #2f5965;
+  --ridge-near: #274850;
+  --star-opacity: .12;
+  --cloud-opacity: .34;
+  --season-accent: #ffe3a1;
+}
+
+html[data-season="autumn"] {
+  --sky-top: #5a4266;
+  --sky-mid: #bc705e;
+  --sky-low: #df9e68;
+  --sky-bottom: #b56f61;
+  --sky-glow: #ffc779;
+  --sun-color: #ffd089;
+  --ridge-far: #765b6e;
+  --ridge-mid: #77525c;
+  --ridge-near: #60414c;
+  --star-opacity: .30;
+  --cloud-opacity: .50;
+  --season-accent: #ffc189;
+}
+
+html[data-season="winter"] {
+  --sky-top: #192d47;
+  --sky-mid: #496580;
+  --sky-low: #94a9bd;
+  --sky-bottom: #71849d;
+  --sky-glow: #d6e8ff;
+  --sun-color: #e6f2ff;
+  --ridge-far: #3e5672;
+  --ridge-mid: #344b63;
+  --ridge-near: #2b3e51;
+  --star-opacity: .72;
+  --cloud-opacity: .24;
+  --season-accent: #c7e4ff;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--sky-bottom);
+  color: var(--ink);
+  font-family: var(--sans);
+  user-select: none;
+  -webkit-user-select: none;
+}
+input, textarea, .board-message { user-select: text; -webkit-user-select: text; }
+button { font: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }

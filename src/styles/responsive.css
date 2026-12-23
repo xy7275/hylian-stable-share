@@ -1,0 +1,173 @@
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; }
+}
+
+/* The audio button changes width when it switches to fire sounds. */
+@media (min-width: 1321px) {
+  .top-actions { max-width: min(560px, calc(50vw - 211px)); }
+}
+@media (max-width: 1320px) {
+  .season-bar { top: 88px; }
+  .board-ticker { top: 140px; }
+}
+
+/* Prevent ticker and tall info card collision on short laptop screens */
+@media (max-height: 780px) {
+  .board-ticker.open { top: 102px; }
+  .info-card { bottom: 86px; max-height: calc(100vh - 205px); }
+}
+
+@media (max-width: 900px) {
+  .topbar { padding: 16px 16px 0; gap: 10px; }
+  .top-actions { max-width: 340px; padding-top: 2px; gap: 5px; }
+  .pill { height: 29px; padding: 0 9px; font-size: 10.5px; }
+  .season-bar { top: 88px; }
+  .season-btn { height: 33px; padding: 0 8px; gap: 4px; }
+  .season-btn .season-icon { font-size: 15px; }
+  .season-btn .season-name { font-size: 9.5px; }
+  .season-caption { padding: 0 5px; font-size: 9px; }
+  .left-rail { left: 14px; top: 50%; width: 112px; padding: 8px 6px; }
+  .view-btn { font-size: 11px; padding: 6px 5px; }
+  .sky-panel { left: 136px; width: 220px; }
+  .info-card { right: 16px; bottom: 86px; width: min(306px, calc(100vw - 32px)); max-height: calc(100vh - 228px); }
+  .board-ticker { right: 16px; top: 132px; width: 296px; }
+  .hints { left: 16px; bottom: 12px; font-size: 9.6px; gap: 5px 10px; }
+  .dock { bottom: 37px; gap: 8px; padding: 6px 10px 6px 12px; max-width: calc(100vw - 24px); }
+  .dock .chip { padding: 6px 8px; font-size: 11px; }
+  .journal-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Leave the tripod and the rising steam visible in the cooking close-up. */
+body.camp-focus .hotspot[data-id="camp"] { visibility: hidden; }
+body.camp-focus.firelit .card-tip { display: none; }
+
+/* Unified mobile breakpoint (fixes duplicate 640px rules & sky-panel overflow) */
+@media (max-width: 640px) {
+  .topbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px 12px 0;
+    gap: 8px;
+  }
+  .brand { gap: 9px; }
+  .crest { width: 36px; height: 42px; }
+  .crest svg { width: 25px; height: 30px; }
+  .brand h1 { font-size: 20px; letter-spacing: .02em; }
+  .eyebrow { font-size: 7.5px; letter-spacing: .14em; }
+  .brand .subtitle { font-size: 9.5px; letter-spacing: .04em; margin-top: 2px; }
+
+  .top-actions {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    max-width: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 14px 4px 0;
+    gap: 5px;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .top-actions::-webkit-scrollbar { display: none; }
+  .top-actions .pill { height: 27px; font-size: 10px; padding: 0 9px; flex: none; }
+  .music-bars { width: 10px; }
+
+  .season-bar {
+    top: 118px;
+    left: 12px;
+    right: 12px;
+    transform: none;
+    justify-content: center;
+    gap: 0;
+    padding: 3px 4px;
+  }
+  .season-caption { display: none; }
+  .season-btn { flex: 1; justify-content: center; height: 30px; padding: 0 4px; }
+  .season-btn .season-name { letter-spacing: .04em; }
+
+  .left-rail {
+    top: auto;
+    bottom: 92px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    transform: none;
+    flex-direction: row;
+    align-items: center;
+    padding: 5px;
+    gap: 2px;
+    border-radius: 15px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .left-rail::-webkit-scrollbar { display: none; }
+  .left-rail .rail-title,
+  .left-rail .rail-rule { display: none; }
+  .view-btn { justify-content: center; padding: 6px 7px; font-size: 10px; gap: 3px; width: auto; flex: none; white-space: nowrap; }
+  .view-btn .ico { width: auto; font-size: 10px; }
+  .icon-btn { width: 26px; flex: none; font-size: 14px; }
+
+  /* Sky panel now docks cleanly above the bottom rail inside the viewport */
+  .sky-panel {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: 146px;
+    width: auto;
+    transform: none;
+  }
+
+  .info-card {
+    left: 12px;
+    right: 12px;
+    width: auto;
+    bottom: 146px;
+    max-height: calc(100vh - 305px);
+    padding: 14px 15px 12px;
+    border-radius: 17px;
+  }
+  .info-card h2 { font-size: 19px; }
+  .info-card p { font-size: 11.5px; }
+
+  body.camp-focus .info-card {
+    max-height: clamp(132px, calc(52vh - 159px), 310px);
+    padding: 10px 14px;
+  }
+  body.camp-focus.firelit .info-card :is(h2, #cardBody, .card-tip, .tags, .camp-game-head) { display: none; }
+  body.camp-focus .card-top { margin-bottom: 0; }
+  body.camp-focus .camp-game { margin: 0; padding: 0; border: 0; }
+  body.camp-focus .camp-game-title { margin-top: 0 !important; }
+  body.camp-focus .ing-btn { padding: 5px; }
+
+  body.overview .hotspot:not(:focus-visible) .name { display: none; }
+  body.overview .hotspot { padding: 6px; }
+  body.overview .tree-note { max-width: 30px; padding: 4px 7px; font-size: 0; }
+  body.overview .tree-note::after { content: '✉'; font-size: 12px; }
+
+  .board-ticker {
+    right: 12px;
+    left: 12px;
+    top: 148px;
+    width: auto;
+    padding: 12px 14px 10px;
+  }
+  .ticker-text { font-size: 13.5px; }
+
+  .dock {
+    bottom: 42px;
+    padding: 5px 8px 5px 10px;
+    gap: 8px;
+    max-width: calc(100vw - 20px);
+  }
+  .dock-label { display: none; }
+  .chip { padding: 6px 8px; font-size: 10.5px; }
+
+  .hints { left: 10px; right: 10px; bottom: 8px; max-width: none; justify-content: center; font-size: 8.6px; gap: 4px 8px; }
+  .hints .credit,
+  .hints .sep,
+  .hints span:nth-of-type(4) { display: none; }
+
+  .hotspot .name { font-size: 10px; padding: 4px 6px; }
+  .modal { padding: 12px; }
+  .modal-card { padding: 16px; border-radius: 19px; max-height: calc(100vh - 24px); }
+  .modal-head h2 { font-size: 21px; }
+}
