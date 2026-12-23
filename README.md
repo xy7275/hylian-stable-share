@@ -2,7 +2,7 @@
 
 一座可以在浏览器里转动的四季微缩沙盘，灵感来自《塞尔达传说：旷野之息》。春天坐在两棵樱花树下，入夜后点起篝火。到了圣诞夜，拉远镜头就能把整座驿站装进水晶球。
 
-**[下载完整 ZIP](https://github.com/xy7275/hylian-stable-share/archive/refs/heads/main.zip)** · [查看单文件版](offline/hylian-stable.html) · [本地开发](#本地开发)
+**[在线体验](https://xy7275.github.io/hylian-stable-share/)** · [下载完整 ZIP](https://github.com/xy7275/hylian-stable-share/archive/refs/heads/main.zip) · [查看单文件版](offline/hylian-stable.html) · [本地开发](#本地开发)
 
 | 春日 · 双樱 | 圣诞夜 · 水晶球 |
 | :---: | :---: |
@@ -10,8 +10,9 @@
 
 ## 打开驿站
 
-1. 下载并解压 ZIP，进入 `offline` 目录。
-2. 双击 `hylian-stable.html`，用支持 WebGL 2 的桌面浏览器打开。模型、贴图和声音都在这一个文件里，可以断网使用。
+**在线体验**　用支持 WebGL 2 的桌面浏览器[打开驿站](https://xy7275.github.io/hylian-stable-share/)，无需安装。
+
+**离线体验**　下载并解压 ZIP，进入 `offline` 目录，双击 `hylian-stable.html`。模型、贴图和声音都在这一个文件里，可以断网使用。
 
 **单独下载 HTML**　右键点击 [hylian-stable.html](https://github.com/xy7275/hylian-stable-share/raw/refs/heads/main/offline/hylian-stable.html)，选择「链接另存为」，保留 `.html` 后缀。直接点击这个链接时，浏览器可能会显示源码。
 
@@ -47,9 +48,16 @@ npm run dev
 | `npm run preview` | 在本地预览已构建的网页版 |
 | `npm run build:single` | 将源码和资源打包，更新 `offline/hylian-stable.html` |
 
+## 自动部署
+
+每次推送到 `main` 分支时，[GitHub Actions](https://github.com/xy7275/hylian-stable-share/actions/workflows/pages.yml) 会安装锁定的依赖、检查类型、按站点路径构建网页版，再将 `dist/` 发布到 GitHub Pages。也可以在工作流页面选择 **Run workflow**，从 `main` 手动重新发布。
+
+在线版和离线版的浏览器存储相互独立。部署只更新在线版，离线文件的更新方式见下方说明。
+
 ## 目录结构
 
 ```text
+.github/workflows/    GitHub Pages 自动部署
 docs/images/          README 实机截图
 offline/              可直接分享的单文件版
 src/
