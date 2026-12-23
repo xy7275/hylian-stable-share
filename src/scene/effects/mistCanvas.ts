@@ -1,4 +1,4 @@
-import { createRng } from '../scene/mathHelpers';
+import { createRng } from '../mathHelpers';
 
 export interface MistController {
   update: (nowMs: number) => void;

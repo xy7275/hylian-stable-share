@@ -4,7 +4,7 @@ import {
   midiToFreq,
   type MusicTrack,
   type TrackId,
-} from '../config/musicData';
+} from './musicData';
 
 export type MusicStatus = 'idle' | 'playing' | 'muted' | 'blocked' | 'unavailable' | 'campfire';
 export type LoopMode = 'playlist' | 'single';
@@ -461,7 +461,7 @@ export function createAmbientAudio(
 
   // Vite embeds the crossfaded recording in the single-file build.
   function loadFire(context: AudioContext) {
-    fireBuffer ??= fetch(new URL('./campfire.mp3', import.meta.url))
+    fireBuffer ??= fetch(new URL('../assets/campfire.mp3', import.meta.url))
       .then((response) => {
         if (!response.ok) throw new Error('无法读取柴火声');
         return response.arrayBuffer();

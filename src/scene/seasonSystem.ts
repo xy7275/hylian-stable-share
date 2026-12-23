@@ -1,18 +1,18 @@
 import * as THREE from 'three';
-import { screenToWorld } from '../../config/camera';
+import { screenToWorld } from '../config/camera';
 import {
   SEASON_IDS,
   SEASON_MATERIAL_COLORS,
   SEASON_PAD_PALETTES,
   SEASON_THEMES,
   type SeasonId,
-} from '../../config/seasons';
-import { createRng } from '../mathHelpers';
-import { makeSeasonParticleTex } from '../textures';
-import type { MaterialBank } from '../materials';
-import type { TerraceBundle } from './plinthAndTerrace';
-import { createSeasonParticleSystem } from './seasonParticles';
-import type { HeroOakHandle } from './trees';
+} from '../config/seasons';
+import { createRng } from './mathHelpers';
+import { makeSeasonParticleTex } from './textures';
+import type { MaterialBank } from './materials';
+import type { TerraceBundle } from './models/plinthAndTerrace';
+import { createSeasonParticleSystem } from './effects/seasonParticles';
+import type { HeroOakHandle } from './models/trees';
 
 export interface SeasonSystem {
   apply: (season: SeasonId) => void;

@@ -1,6 +1,6 @@
-import { RECIPES } from './cooking';
-import { KOROK_DEFS } from './korok';
-import { getBondLevel, type GameStore } from './state';
+import { RECIPES } from '../game/cooking';
+import { KOROK_DEFS } from '../game/korok';
+import { getBondLevel, type GameStore } from '../game/state';
 
 export function initJournalModal(store: GameStore, toast: (msg: string) => void): { open: () => void; close: () => void } {
   const modal = document.getElementById('journalModal')!;

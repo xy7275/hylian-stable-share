@@ -1,0 +1,67 @@
+# 海拉鲁 · 双子驿站
+
+一座可以在浏览器里转动的四季微缩沙盘，灵感来自《塞尔达传说：旷野之息》。春天坐在两棵樱花树下，入夜后点起篝火。到了圣诞夜，拉远镜头就能把整座驿站装进水晶球。
+
+**[下载离线版 HTML](https://github.com/xy7275/hylian-stable-share/raw/refs/heads/main/offline/hylian-stable.html)** · [下载完整 ZIP](https://github.com/xy7275/hylian-stable-share/archive/refs/heads/main.zip) · [本地开发](#本地开发)
+
+| 春日 · 双樱 | 圣诞夜 · 水晶球 |
+| :---: | :---: |
+| ![两棵盛开的樱花树、马头圆帐与环绕沙盘的莲池](docs/images/spring.png) | ![月光下，飘雪的水晶球包裹着点亮灯火的驿站](docs/images/snow-globe.png) |
+
+## 打开驿站
+
+用支持 WebGL 2 的桌面浏览器打开 [`offline/hylian-stable.html`](offline/hylian-stable.html)。模型、贴图和声音都在这一个文件里，下载后可以断网使用。如果浏览器把 HTML 显示成源码，可以下载完整 ZIP，解压后打开 `offline` 目录里的文件。
+
+首次进入可以点左侧的「旅人巡游」，让镜头带你绕行一圈。想自己逛时，拖动鼠标旋转，用滚轮缩放，点「复原视角」回到驿站正面。
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 看四季和月色 | 在「四时」切换季节，打开「天色」调整时间、流速和晴雨雪。 |
+| 看圣诞水晶球 | 点「圣诞」，在复原视角点一次「－」或向后滚动。点「＋」或向前滚动回到近景。 |
+| 围着篝火煮一锅汤 | 点「篝火与料理锅」，挑选 2～3 样食材，按提示掌握火候。再次点篝火可以熄火，音量在「天色」里调节。 |
+| 探索驿站 | 点「STABLE 门头」看铜铃，给旅马喂苹果，或寻找藏在场景里的呀哈哈。在「手账」里查看收集进度。 |
+| 留句话或带走照片 | 点「留言」写手记，每页 3 条，点纸角、翻页按钮或按左右方向键翻阅。点「明信片」保存当前画面的 PNG。 |
+
+**存档提示**　留言、相框照片和游戏进度保存在当前浏览器中。更换设备、浏览器或文件路径前，可在「手账 → 存档码」复制游戏进度。存档码不包含留言和照片，分享 HTML 也不会带上这些个人记录。
+
+## 本地开发
+
+项目使用 Three.js、TypeScript 和 Vite。建议使用 Node.js 22 或 24 及 npm。
+
+```sh
+git clone https://github.com/xy7275/hylian-stable-share.git
+cd hylian-stable-share
+npm ci
+npm run dev
+```
+
+在浏览器中打开终端显示的地址，默认是 <http://localhost:5173>。根目录的 `index.html` 是 Vite 开发入口。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run typecheck` | 检查 TypeScript 类型 |
+| `npm run build` | 构建网页版到 `dist/` |
+| `npm run preview` | 在本地预览已构建的网页版 |
+| `npm run build:single` | 将源码和资源打包，更新 `offline/hylian-stable.html` |
+
+## 目录结构
+
+```text
+docs/images/          README 实机截图
+offline/              可直接分享的单文件版
+src/
+├── assets/           本地音效文件
+├── audio/            音频播放与曲目数据
+├── config/           镜头、场景热点与四季配色
+├── game/             料理、旅马、寻宝和存档
+├── scene/            场景环境、光照、材质、贴图和季节切换
+│   ├── effects/      晨雾、水面与季节粒子
+│   └── models/       驿站、树木、篝火、沙盘底座与水晶球
+├── styles/           界面样式
+├── ui/               手账、留言翻页、照片墙和明信片
+└── main.ts           场景初始化与交互入口
+index.html            页面结构
+vite.config.ts        网页版与离线版构建配置
+```
+
+修改场景或界面后，运行 `npm run build:single` 并一同提交更新后的离线文件。开发依赖、日志和 `dist/` 由 Git 忽略。
