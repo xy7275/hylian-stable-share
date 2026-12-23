@@ -2,7 +2,7 @@
 
 一座可以在浏览器里转动的四季微缩沙盘，灵感来自《塞尔达传说：旷野之息》。春天坐在两棵樱花树下，入夜后点起篝火。到了圣诞夜，拉远镜头就能把整座驿站装进水晶球。
 
-**[下载离线版 HTML](https://github.com/xy7275/hylian-stable-share/raw/refs/heads/main/offline/hylian-stable.html)** · [下载完整 ZIP](https://github.com/xy7275/hylian-stable-share/archive/refs/heads/main.zip) · [本地开发](#本地开发)
+**[下载完整 ZIP](https://github.com/xy7275/hylian-stable-share/archive/refs/heads/main.zip)** · [查看单文件版](offline/hylian-stable.html) · [本地开发](#本地开发)
 
 | 春日 · 双樱 | 圣诞夜 · 水晶球 |
 | :---: | :---: |
@@ -10,7 +10,10 @@
 
 ## 打开驿站
 
-用支持 WebGL 2 的桌面浏览器打开 [`offline/hylian-stable.html`](offline/hylian-stable.html)。模型、贴图和声音都在这一个文件里，下载后可以断网使用。如果浏览器把 HTML 显示成源码，可以下载完整 ZIP，解压后打开 `offline` 目录里的文件。
+1. 下载并解压 ZIP，进入 `offline` 目录。
+2. 双击 `hylian-stable.html`，用支持 WebGL 2 的桌面浏览器打开。模型、贴图和声音都在这一个文件里，可以断网使用。
+
+**单独下载 HTML**　右键点击 [hylian-stable.html](https://github.com/xy7275/hylian-stable-share/raw/refs/heads/main/offline/hylian-stable.html)，选择「链接另存为」，保留 `.html` 后缀。直接点击这个链接时，浏览器可能会显示源码。
 
 首次进入可以点左侧的「旅人巡游」，让镜头带你绕行一圈。想自己逛时，拖动鼠标旋转，用滚轮缩放，点「复原视角」回到驿站正面。
 
