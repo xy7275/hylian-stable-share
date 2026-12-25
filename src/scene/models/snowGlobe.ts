@@ -3,13 +3,14 @@ import { frameViewport, type SceneViewport } from '../../config/camera';
 import { createRng } from '../mathHelpers';
 import type { MaterialBank } from '../materials';
 import { makeCanvasTex } from '../textures';
-import { BASE } from './section/layout';
+import { createGlobeSnow } from '../effects/globeSnow';
 
-// The tray is centred half a unit behind the tent. Its furthest bottom
-// corner is 10.61 units from the centre of the glass, before rounding.
-const RADIUS = 11.05;
-const CENTRE_Y = 2.75;
-const SOCKET_Y = -4.8;
+// Elevations are relative to the landscape, independent of the depth of the
+// normal diorama. The turned foot meets the glass just below the snow line.
+const RADIUS = 10.88;
+const CENTRE_Y = 3.98;
+const SOCKET_Y = -1.54;
+const FOOT_Y = SOCKET_Y - 2.22;
 const SOCKET_R = Math.sqrt(RADIUS ** 2 - (SOCKET_Y - CENTRE_Y) ** 2);
 
 function glassShell() {
@@ -119,36 +120,43 @@ function snowflakeBand() {
 }
 
 function snowDrift() {
-  const r = SOCKET_R;
+  // Follow the inside of the glass, then round over onto windblown banks.
   const profile = [
-    [r - .06, SOCKET_Y - .05], [r + .25, -4.31], [r + .94, -3.41],
-    [r + 1.44, -2.43], [r + 1.91, -1.48], [10.26, -.92],
-    [10.27, -.48], [10.11, -.21], [9.72, -.14], [9, -.10], [7.9, -.12],
-    [6, -.08], [3, -.16], [0, -.16],
+    [SOCKET_R - .06, SOCKET_Y - .04], [9.56, -1.14], [9.86, -.57],
+    [10.02, -.18], [10.1, .12], [10.08, .31], [10.01, .46], [9.87, .56],
   ];
-  const geom = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 128);
+  for (let i = 48; i >= 0; i--) profile.push([9.7 * i / 48, .6]);
+  const geom = new THREE.LatheGeometry(profile.map(([x, y]) => new THREE.Vector2(x, y)), 160);
   const p = geom.getAttribute('position');
   const colors: number[] = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
     const a = Math.atan2(x, z);
-    const wave = .5 * Math.sin(a * 8) + .32 * Math.cos(a * 13 - 2.2) + .18 * Math.cos(a * 22);
-    const rise = .26 * wave * THREE.MathUtils.smoothstep(y, -1.94, -.4) * THREE.MathUtils.smoothstep(Math.hypot(x, z), 6.9, 9.8);
-    const tint = THREE.MathUtils.smoothstep(y, SOCKET_Y, -.35);
-    colors.push(.37 + .58 * tint, .57 + .4 * tint, .85 + .15 * tint);
-    p.setY(i, y + rise);
-    geom.getAttribute('uv').setXY(i, .5 + x / 21, .5 + z / 21);
+    const drift = .44 * Math.sin(7 * a) + .31 * Math.cos(11 * a - 2.2) + .25 * Math.cos(19 * a);
+    const ridge = Math.sin(x * 1.65 + z * .55) * Math.cos(z * 1.52 - .4 * x);
+    const edge = Math.max(Math.abs(x) - 7.6, Math.abs(z) - 5.05);
+    const bank = THREE.MathUtils.smoothstep(edge + .42 * drift + .25 * ridge, -1.6, .31);
+    // Always bury the straight channels, even in the troughs of the drifts.
+    const cover = THREE.MathUtils.smoothstep(edge, -1.1, -.1);
+    const roll = THREE.MathUtils.smoothstep(y, -.75, .6);
+    const height = y + roll * (Math.max(.35 * cover, bank * (.385 + .25 * drift + .115 * ridge)) - .31);
+    const tint = THREE.MathUtils.smoothstep(height, SOCKET_Y, .57);
+    const occlusion = .22 * (1 - bank);
+    colors.push(.34 + .62 * tint - occlusion, .55 + .43 * tint - occlusion, .81 + .19 * tint - occlusion);
+    p.setY(i, height);
+    const uvScale = (.88 + .12 * roll) / 21;
+    geom.getAttribute('uv').setXY(i, .5 + x * uvScale, .5 + z * uvScale);
   }
   geom.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geom.computeVertexNormals();
   return geom;
 }
 
-export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: MaterialBank) {
+export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: MaterialBank, cutaway: THREE.Group) {
   const root = new THREE.Group();
   root.name = 'Christmas snow globe';
   root.position.copy(stable.localToWorld(new THREE.Vector3(0, 0, -.5)));
-  root.position.y = BASE + .21;
+  root.position.y = 0;
   root.rotation.y = stable.rotation.y;
   root.visible = false;
   scene.add(root);
@@ -156,7 +164,8 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
   center.y += CENTRE_Y;
   const bounds = new THREE.Sphere(center, RADIUS);
   const shell = glassShell();
-  root.add(shell);
+  const powder = createGlobeSnow(RADIUS, CENTRE_Y);
+  root.add(shell, powder.flakes);
 
   const wood = M.woodPlinth.clone() as THREE.MeshStandardMaterial;
   wood.vertexColors = false;
@@ -169,18 +178,10 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
   gold.emissive.set(0xd18a39);
   gold.emissiveIntensity = .47;
   const enamel = snowflakeBand();
-  // Planar contact shadow follows the tray as the globe rotates.
   const crust = makeCanvasTex(768, 768, (ctx, w, h) => {
     const rng = createRng(400);
     ctx.fillStyle = '#f3f9ff';
     ctx.fillRect(0, 0, w, h);
-    ctx.shadowColor = '#274267';
-    ctx.shadowBlur = 29;
-    ctx.fillStyle = '#53637b';
-    ctx.beginPath();
-    ctx.roundRect(84, 178, 600, 412, 19);
-    ctx.fill();
-    ctx.shadowBlur = 0;
     for (let i = 0; i < 18000; i++) {
       ctx.fillStyle = rng() < .48 ? 'rgba(82,126,185,.18)' : 'rgba(255,255,255,.72)';
       ctx.fillRect(rng() * w, rng() * h, 1 + rng() * 2, 1 + rng() * 2);
@@ -196,23 +197,25 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
   mound.name = 'Soft snow cradle';
   mound.receiveShadow = true;
   mound.renderOrder = -2;
-  root.add(mound);
+  const base = new THREE.Group();
+  root.add(base);
+  base.add(mound);
   const turn = (mat: THREE.Material, points: [number, number][]) => {
-    const shape = points.map(([offset, y]) => new THREE.Vector2(SOCKET_R + offset, y));
+    const shape = points.map(([offset, y]) => new THREE.Vector2(SOCKET_R + offset, FOOT_Y + y));
     const mesh = new THREE.Mesh(new THREE.LatheGeometry(shape, 128), mat);
-    root.add(mesh);
+    base.add(mesh);
   };
   turn(wood, [
-    [-SOCKET_R, -7.02], [.65, -7.02], [.89, -6.89], [.91, -6.68],
-    [.78, -6.54], [.53, -6.43], [.42, -6.28], [.4, -5.3],
-    [.56, -5.21], [.59, -4.98], [.48, -4.83], [-.25, -4.8], [-SOCKET_R, -4.8],
+    [-SOCKET_R, 0], [.65, 0], [.89, .13], [.91, .34],
+    [.78, .48], [.53, .59], [.42, .74], [.4, 1.72],
+    [.56, 1.81], [.59, 2.04], [.48, 2.19], [-.25, 2.22], [-SOCKET_R, 2.22],
   ]);
-  turn(enamel, [[.46, -6.31], [.46, -5.32]]);
-  for (const [x, y, width] of [[.45, -6.28, .08], [.44, -5.34, .078], [.78, -6.56, .05], [.24, -4.81, .12]]) {
+  turn(enamel, [[.46, .71], [.46, 1.7]]);
+  for (const [x, y, width] of [[.45, .74, .08], [.44, 1.68, .078], [.78, .46, .05], [.24, 2.21, .12]]) {
     const trim = new THREE.Mesh(new THREE.TorusGeometry(SOCKET_R + x, width, 8, 128), gold);
     trim.rotation.x = Math.PI / 2;
-    trim.position.y = y;
-    root.add(trim);
+    trim.position.y = FOOT_Y + y;
+    base.add(trim);
   }
 
   const shadowTex = makeCanvasTex(128, 128, (ctx) => {
@@ -225,14 +228,27 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
   });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(26, 24),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
-  shadow.position.y = -7.06;
+  shadow.position.y = FOOT_Y - .04;
   shadow.rotation.x = -Math.PI / 2;
   shadow.renderOrder = -3;
-  root.add(shadow);
+  base.add(shadow);
 
   const cameraSpace = new THREE.Vector3();
   let amount = 0;
   let enclosed = false;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let tilt = 0, velocity = 0;
+
+  function shake(camera: THREE.OrthographicCamera, dx: number, dy: number, strength: number) {
+    if (!enclosed || amount < .52) return;
+    // Resolve hand motion in the globe's coordinates, even from the back.
+    const m = camera.matrixWorld.elements;
+    const yaw = Math.atan2(m[8], m[10]) - root.rotation.y;
+    const s = Math.sin(yaw), c = Math.cos(yaw);
+    const sign = Math.sign(Math.abs(dx) > .2 ? dx : dy);
+    powder.shake(-dx * c - dy * s, dx * s - dy * c, strength, sign);
+    if (!reduceMotion.matches) velocity = THREE.MathUtils.clamp(velocity + sign * strength * 1.28, -1.65, 1.65);
+  }
 
   function frame(camera: THREE.OrthographicCamera, view: SceneViewport, enabled: boolean, dt: number) {
     // A small dead band keeps trackpads from toggling the shell repeatedly.
@@ -246,10 +262,28 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
     amount = enabled ? THREE.MathUtils.damp(amount, target, 8.8, dt) : 0;
     if (Math.abs(amount - target) < .001) amount = target;
     const reveal = THREE.MathUtils.smoothstep(amount, .36, .9);
-    root.visible = reveal > 0;
+    const cover = THREE.MathUtils.smoothstep(amount, .12, .79);
+    root.visible = cover > 0;
+    base.position.y = -2.56 * (1 - cover);
+    cutaway.visible = cover < 1;
     shell.material.uniforms.uFade.value = reveal;
-    for (const mat of materials) mat.opacity = reveal;
-    shadow.material.opacity = .65 * reveal;
+    for (const mat of materials) mat.opacity = Math.min(1, cover * 1.55);
+    shadow.material.opacity = .65 * cover;
+
+    // Damped rocking about the foot. OrbitControls restores the unrolled view
+    // each frame, keeping the interaction target independent of the wobble.
+    if (!reveal || reduceMotion.matches) tilt = velocity = 0;
+    if (tilt || velocity) {
+      const t = Math.min(dt, .05);
+      const decay = Math.exp(-4.1 * t);
+      const c = Math.cos(19 * t), s = Math.sin(19 * t);
+      const next = decay * (tilt * c + velocity * s / 19);
+      velocity = decay * (velocity * c - 19 * tilt * s);
+      tilt = next;
+      if (Math.abs(tilt) + Math.abs(velocity) / 19 < .0001) tilt = velocity = 0;
+      camera.rotateZ(tilt * reveal);
+      camera.updateMatrixWorld();
+    }
 
     // Shift only the orthographic window, keeping camera intent and the
     // raycaster in sync. Zooming in restores the exact original frustum.
@@ -257,7 +291,8 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
     // The lowest visible point moves from the foot of the stand to the
     // sphere when the camera passes overhead. Reserve space for both.
     const m = camera.matrixWorldInverse.elements;
-    const below = Math.max(RADIUS, (CENTRE_Y + 7.02) * m[5] + (SOCKET_R + .91) * Math.abs(m[6]));
+    const below = Math.max(m[5] * RADIUS <= CENTRE_Y - SOCKET_Y ? RADIUS : 0,
+      (CENTRE_Y - FOOT_Y) * m[5] + (SOCKET_R + .91) * Math.abs(m[6]));
     const fit = Math.min(
       view.width * (.97 - view.left) / (2 * RADIUS),
       view.height * (view.bottom - view.top) / (RADIUS + below)
@@ -266,9 +301,12 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
     const scale = THREE.MathUtils.lerp(1, camera.zoom / displayZoom, amount);
     const rightShift = Math.max(0, (view.left - .5) * view.width / displayZoom + RADIUS);
     const downShift = (view.top + view.bottom - 1) * .5 * view.height / displayZoom;
-    frameViewport(camera, view, amount, cameraSpace.x - rightShift,
+    const rock = (CENTRE_Y - FOOT_Y) * m[5] * Math.sin(tilt * reveal);
+    frameViewport(camera, view, amount, cameraSpace.x - rightShift - rock,
       cameraSpace.y + (RADIUS - below) * .5 + downShift, scale);
+    const pixels = window.innerHeight * camera.zoom * Math.min(2, window.devicePixelRatio) / (camera.top - camera.bottom);
+    powder.step(Math.min(dt, .05), pixels, reveal);
     return amount;
   }
-  return { bounds, frame };
+  return { bounds, frame, shake };
 }

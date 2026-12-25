@@ -5,7 +5,7 @@
   "type": "module",
   "description": "海拉鲁 · 双子驿站｜四季可交互 3D 沙盘与治愈系小游戏（Three.js + TypeScript + Vite）",
   "scripts": {
-    "test": "node --test tests/guestbook.test.mjs",
+    "test": "node --experimental-strip-types --test tests/guestbook.test.mjs tests/snowGlobe.test.mjs",
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",

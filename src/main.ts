@@ -17,6 +17,8 @@ import {
   VIEW_WORLD_W,
   WORLD_PIVOT,
   buildCameraPresets,
+  type CameraPreset,
+  orbitFlight,
   computeOrthoTargetForView,
   createDioramaCamera,
   screenToWorld,
@@ -210,6 +212,9 @@ controls.zoomSpeed = 0.85;
 controls.panSpeed = 0.8;
 controls.minZoom = 0.55;
 controls.maxZoom = 5.2;
+// Orthographic magnification is independent of distance. Keep the camera
+// clear of the glass even when orbiting from a close-up like the brass bell.
+controls.minDistance = 22;
 controls.minPolarAngle = 0.16;
 controls.maxPolarAngle = 1.49;
 controls.target.copy(WORLD_PIVOT);
@@ -312,7 +317,7 @@ let fireLit = false;
 let currentWeather: 'clear' | 'rain' | 'snow' = 'clear';
 let christmasOn = false;
 
-const globe = buildSnowGlobe(scene, rt.group, M);
+const globe = buildSnowGlobe(scene, rt.group, M, terrace.cutaway);
 const seasons = createSeasonSystem({
   globeBounds: globe.bounds,
   scene,
@@ -342,24 +347,13 @@ const { group: koiGroup, koi } = buildKoiSchool(scene, terrace.koiCurves);
 
 // Presets (with distinct reference & traveler views!)
 const presets = buildCameraPresets(rt.group, terrace.grottoFocus);
-let camAnim: {
-  t0: number;
-  dur: number;
-  fromPos: THREE.Vector3;
-  fromTarget: THREE.Vector3;
-  fromZoom: number;
-  toPos: THREE.Vector3;
-  toTarget: THREE.Vector3;
-  toZoom: number;
-} | null = null;
-let returnAnim: { pos: THREE.Vector3; target: THREE.Vector3; zoom: number; view: string | null; due: number } | null = null;
-
+let camAnim: ReturnType<typeof orbitFlight> | null = null;
 let buttonZoom: number | null = null;
 controls.addEventListener('start', () => {
-  camAnim = returnAnim = buttonZoom = null;
+  camAnim = buttonZoom = null;
 });
 
-function snapCamera(p: { pos: THREE.Vector3; target: THREE.Vector3; zoom: number }) {
+function snapCamera(p: CameraPreset) {
   camera.position.copy(p.pos);
   controls.target.copy(p.target);
   camera.zoom = p.zoom;
@@ -859,29 +853,21 @@ function setToggle(kind: 'photo' | 'rotate' | 'labels', val: boolean) {
   }
 }
 
-function flyToPreset(view: string, dur = 950) {
-  returnAnim = null;
+function flyTo(p: CameraPreset, dur: number) {
   buttonZoom = null;
-  const p = presets[view];
-  if (!p) return;
-  if (isShot || dur <= 0) {
-    snapCamera(p);
-    return;
-  }
-  camAnim = {
-    t0: performance.now(),
-    dur,
-    fromPos: camera.position.clone(),
-    fromTarget: controls.target.clone(),
-    fromZoom: camera.zoom,
-    toPos: p.pos.clone(),
-    toTarget: p.target.clone(),
-    toZoom: p.zoom,
-  };
-  if (controls.autoRotate) {
-    controls.autoRotate = false;
-    setToggle('rotate', false);
-  }
+  if (controls.autoRotate) setToggle('rotate', false);
+  camAnim = isShot || dur <= 0 ? null : orbitFlight(camera, controls.target, p, dur);
+  // Drain any remaining mouse inertia before the first interpolated frame.
+  controls.enableDamping = false;
+  controls.update();
+  controls.enableDamping = true;
+  if (camAnim) camAnim(performance.now());
+  else snapCamera(p);
+}
+
+function flyToPreset(view: string, dur = 950) {
+  if (!presets[view]) return;
+  flyTo(presets[view], dur);
   setViewButtonActive(view);
 }
 
@@ -921,7 +907,6 @@ function refreshSubPanels() {
 function openHotspot(id: HotspotDef['id'], fly = false, ripplePoint?: THREE.Vector3) {
   const h = hotspots.find((x) => x.id === id);
   if (!h) return;
-  returnAnim = null;
   triggerAction(id, ripplePoint);
   activeHotspot = id;
   projDirty = true;
@@ -961,23 +946,7 @@ function openHotspot(id: HotspotDef['id'], fly = false, ripplePoint?: THREE.Vect
       const targetShifted = computeOrthoTargetForView(h.view.target, h.view.dir, 0, 0, h.view.zoom);
       dest = { target: targetShifted, pos: targetShifted.clone().addScaledVector(h.view.dir, h.view.dist), zoom: h.view.zoom };
     }
-    if (isShot) snapCamera(dest);
-    else {
-      camAnim = {
-        t0: performance.now(),
-        dur: 1050,
-        fromPos: camera.position.clone(),
-        fromTarget: controls.target.clone(),
-        fromZoom: camera.zoom,
-        toPos: dest.pos.clone(),
-        toTarget: dest.target.clone(),
-        toZoom: dest.zoom,
-      };
-      if (controls.autoRotate) {
-        controls.autoRotate = false;
-        setToggle('rotate', false);
-      }
-    }
+    flyTo(dest, 1050);
     setViewButtonActive(null);
   }
 }
@@ -1122,11 +1091,16 @@ document.getElementById('toggleRotate')!.addEventListener('click', () => {
   if (autoRotateUser) closeInfoCard();
 });
 const zoomBy = (factor: number) => {
-  camAnim = returnAnim = null;
+  camAnim = null;
   buttonZoom = THREE.MathUtils.clamp((buttonZoom ?? camera.zoom) * factor, controls.minZoom, controls.maxZoom);
 };
 document.getElementById('zoomIn')!.addEventListener('click', () => zoomBy(1.16));
 document.getElementById('zoomOut')!.addEventListener('click', () => zoomBy(1 / 1.16));
+let shakeSign = 1;
+document.getElementById('shakeGlobe')!.addEventListener('click', () => {
+  globe.shake(camera, .67 * shakeSign, -.23, 1);
+  shakeSign *= -1;
+});
 
 // Guestbook + ticker + Christmas tree notes
 const guestbook = initGuestbook({
@@ -1180,7 +1154,7 @@ const clearXmasTimers = () => {
   unwrapEl.classList.remove('show');
 };
 
-function enterChristmas() {
+function enterChristmas(direct = false) {
   if (christmasOn) return;
   christmasOn = true;
   prevSeason = seasons.current;
@@ -1198,12 +1172,13 @@ function enterChristmas() {
   xmasBtn.classList.add('on');
   xmasBtn.textContent = '退出圣诞';
   audio.setChristmas(true);
-  if (!audio.playing) { autoMusicWanted = true; audio.enable(); }
-  audio.playSfx('unwrap');
   resetIdleQuotes();
   guestbook.rebuildTreeNotes(true);
   projDirty = true;
   refreshSubPanels();
+  if (direct) return;
+  if (!audio.playing) { autoMusicWanted = true; audio.enable(); }
+  audio.playSfx('unwrap');
   unwrapEl.classList.add('show');
   xmasTimers.push(window.setTimeout(() => showToast('圣诞夜 · 缩小视角，把驿站收进水晶球'), 900));
   xmasTimers.push(window.setTimeout(() => unwrapEl.classList.remove('show'), 2400));
@@ -1265,7 +1240,6 @@ function stepTour() {
   }
   if (stop.id) {
     openHotspot(stop.id, true);
-    if (stop.id === 'entrance') returnAnim = null;
   }
   tourTimer = window.setTimeout(() => {
     tourIdx += 1;
@@ -1519,6 +1493,8 @@ const hitBuffer: THREE.Intersection[] = [];
 const ndc = new THREE.Vector2();
 let downX = 0;
 let downY = 0;
+let dragged = false;
+let stroke: { x: number; y: number; time: number } | undefined;
 let hoverTimer = 0;
 
 function resetHover() {
@@ -1556,7 +1532,7 @@ function pickInteractive(clientX: number, clientY: number): { korokId?: string; 
   }
 
   raycaster.setFromCamera(ndc, camera);
-  if (!document.body.classList.contains('globe-view') && terrace.hitsGrotto(raycaster.ray)) {
+  if (terrace.cutaway.visible && !document.body.classList.contains('globe-view') && terrace.hitsGrotto(raycaster.ray)) {
     return { interactiveId: 'grotto' };
   }
 
@@ -1580,6 +1556,9 @@ canvas.addEventListener('pointerdown', (e) => {
   resetHover();
   downX = e.clientX;
   downY = e.clientY;
+  dragged = false;
+  stroke = !inInterior && e.isPrimary && e.button === 0 && document.body.classList.contains('globe-view')
+    ? { x: downX, y: downY, time: e.timeStamp } : undefined;
   if (!inInterior && controls.autoRotate) {
     controls.autoRotate = false;
     autoRotateUser = false;
@@ -1588,8 +1567,9 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 
 canvas.addEventListener('pointerup', (e) => {
+  stroke = undefined;
   const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-  if (dist > 6) return;
+  if (dragged || dist > 6) return;
   const hit = pickInteractive(e.clientX, e.clientY);
   if (hit?.interactiveId !== 'camp') leaveFireSound();
   if (!hit) {
@@ -1620,7 +1600,23 @@ canvas.addEventListener('pointerup', (e) => {
   }
 });
 
+canvas.addEventListener('pointercancel', () => { stroke = undefined; });
 canvas.addEventListener('pointermove', (e) => {
+  // Sample a stroke, not each mouse event. A slow orbit just turns the scene;
+  // a flick stirs the water even if the pointer ends back where it started.
+  if (e.buttons && Math.hypot(e.clientX - downX, e.clientY - downY) > 6) dragged = true;
+  if (stroke && e.isPrimary && (e.buttons & 1)) {
+    const dx = e.clientX - stroke.x, dy = e.clientY - stroke.y;
+    const distance = Math.hypot(dx, dy);
+    const ms = Math.max(16, e.timeStamp - stroke.time);
+    if (distance >= 48 || ms >= 100) {
+      const speed = distance / ms;
+      if (distance >= 48 && speed > .55) {
+        globe.shake(camera, dx / distance, dy / distance, Math.min(1, .22 + speed * .48));
+      }
+      stroke = { x: e.clientX, y: e.clientY, time: e.timeStamp };
+    }
+  }
   if (e.buttons !== 0 || camAnim) return resetHover();
   clearTimeout(hoverTimer);
   hoverTimer = window.setTimeout(() => {
@@ -1648,7 +1644,7 @@ canvas.addEventListener('pointerleave', resetHover);
 canvas.addEventListener('wheel', resetHover, { passive: true });
 
 canvas.addEventListener('dblclick', () => {
-  if (!inInterior) flyToPreset('reference');
+  if (!inInterior && !dragged) flyToPreset('reference');
 });
 
 // Reusable scratch objects for zero-GC animation loop
@@ -1714,21 +1710,6 @@ function animate() {
   const tentT = getActionElapsed('tent', now);
   const tentPulse = tentT >= 0 ? Math.pow(Math.sin(Math.PI * Math.min(1, tentT / 2.9)), 1.15) : 0;
 
-  if (returnAnim && !isShot && now >= returnAnim.due) {
-    const r = returnAnim;
-    returnAnim = null;
-    camAnim = {
-      t0: now,
-      dur: 950,
-      fromPos: camera.position.clone(),
-      fromTarget: controls.target.clone(),
-      fromZoom: camera.zoom,
-      toPos: r.pos.clone(),
-      toTarget: r.target.clone(),
-      toZoom: r.zoom,
-    };
-    setViewButtonActive(r.view);
-  }
   if (buttonZoom !== null) {
     camera.zoom = THREE.MathUtils.damp(camera.zoom, buttonZoom, 17, isShot ? 1 : dt);
     if (Math.abs(camera.zoom - buttonZoom) < .001) {
@@ -1737,15 +1718,7 @@ function animate() {
     }
     camera.updateProjectionMatrix();
   }
-  if (camAnim && !isShot) {
-    const u = THREE.MathUtils.clamp((now - camAnim.t0) / camAnim.dur, 0, 1);
-    const k = u * u * (3 - 2 * u);
-    camera.position.lerpVectors(camAnim.fromPos, camAnim.toPos, k);
-    controls.target.lerpVectors(camAnim.fromTarget, camAnim.toTarget, k);
-    camera.zoom = THREE.MathUtils.lerp(camAnim.fromZoom, camAnim.toZoom, k);
-    camera.updateProjectionMatrix();
-    if (u >= 1) camAnim = null;
-  }
+  if (camAnim?.(now)) camAnim = null;
 
   if (inInterior) {
     interiorControls.update();
@@ -1758,6 +1731,7 @@ function animate() {
   controls.update();
   camera.updateMatrixWorld();
   const globeAmount = globe.frame(camera, viewport, christmasOn, isShot ? 1 : dt);
+  controls.enablePan = globeAmount < .52;
   if (globeAmount > .52 && activeHotspot && !document.body.classList.contains('globe-view')) closeInfoCard();
   document.body.classList.toggle('globe-view', globeAmount > .52);
   waterMat.uniforms.uTime.value = elapsed;
@@ -1966,6 +1940,15 @@ function animate() {
 handleResize();
 controls.update();
 camera.updateMatrixWorld();
+if (initialView === 'globe') {
+  enterChristmas(true);
+  camera.zoom = 1 / 1.16;
+  camera.updateProjectionMatrix();
+  globe.frame(camera, viewport, true, 1);
+  document.body.classList.add('globe-view');
+  controls.enablePan = false;
+  seasons.update(0, 0, { globe: 1, nightFactor: lighting.getNightFactor() });
+}
 moon.update(skyValueFloat, lighting.getNightFactor(), moonCeiling);
 updateOverlays();
 projDirty = false;

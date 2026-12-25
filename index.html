@@ -108,6 +108,12 @@
     <div class="rail-rule"></div>
     <button class="view-btn rail-tool" id="toggleTour" type="button" aria-pressed="false" title="让镜头带着你把驿站热点走一遍"><span class="ico">➤</span><span>旅人巡游</span></button>
     <button class="view-btn rail-tool" id="toggleSkyPanel" type="button" aria-pressed="false" title="打开天色与天气控制"><span class="ico">☼</span><span>天色 <em class="rail-clock" id="railClock">13:55</em></span></button>
+    <button class="view-btn" id="shakeGlobe" type="button" title="摇动水晶球，也可以在球上快速来回拖动">
+      <svg width="16" height="16" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" aria-hidden="true">
+        <path d="M12 2v20M3.34 7l17.32 10M3.34 17 20.66 7M9 4l3 3 3-3M9 20l3-3 3 3M3.57 10.6l4.1-1.1-1.1-4.1M17.43 18.6l-1.1-4.1 4.1-1.1M6.57 18.6l1.1-4.1-4.1-1.1M20.43 10.6l-4.1-1.1 1.1-4.1"/>
+      </svg>
+      <span>摇一摇</span>
+    </button>
   </aside>
 
   <aside class="hud info-card hidden" id="infoCard">
@@ -216,7 +222,8 @@
   <footer class="hud hints">
     <span><kbd>左键拖拽</kbd> 环绕</span>
     <span><kbd>滚轮</kbd> 缩放</span>
-    <span><kbd>右键拖拽</kbd> 平移</span>
+    <span class="pan-hint"><kbd>右键拖拽</kbd> 平移</span>
+    <span class="shake-hint"><kbd>快速来回拖动</kbd> 摇起飞雪</span>
     <span><kbd>轻点模型 / 微光</kbd> 互动寻宝</span>
     <span class="sep">✦</span>
     <span class="credit">粉丝概念沙盘 · 非任天堂官方素材</span>

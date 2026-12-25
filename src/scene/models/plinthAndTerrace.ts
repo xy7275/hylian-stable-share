@@ -17,6 +17,7 @@ import { riverbank } from './section/riverbank';
 
 export interface TerraceBundle {
   group: THREE.Group;
+  cutaway: THREE.Group;
   water: THREE.Mesh;
   snowCap: THREE.Mesh;
   moatCurve: THREE.CatmullRomCurve3;
@@ -153,13 +154,18 @@ export function buildRectangularTerrace(
 
   const floor = extrudePoly(moatPts, 0.35, 0.052, M.stoneDark);
   floor.name = 'Recessed basin';
-  root.add(floor, buildTrayRim(moatPts, outerPts, M), extrudePoly(outerPts, BED - .01, BED - BASE - .01, M.woodDark));
+  // The globe's snow covers the entire rock face, falls, lamp and wood tray.
+  // Keep the surface and its two ponds independent of this lower assembly.
+  const cutaway = new THREE.Group();
+  cutaway.name = 'Rock and walnut foundation';
+  cutaway.add(buildTrayRim(moatPts, outerPts, M), extrudePoly(outerPts, BED - .01, BED - BASE - .01, M.woodDark));
+  root.add(floor, cutaway);
 
   const section = new THREE.Group();
   section.position.copy(stableGroup.position).setY(0);
   section.rotation.y = stableGroup.rotation.y;
   section.name = 'Limestone cutaway';
-  root.add(section);
+  cutaway.add(section);
   const outline = moatRaw.map(([x, z]) => new THREE.Vector2(x, z));
   const outward = rimRaw.map(([x, z], i) => new THREE.Vector2(x, z).sub(outline[i]).normalize());
   const stone = buildRockSection(section, outline, outward);
@@ -170,6 +176,7 @@ export function buildRectangularTerrace(
   const ferns = riverbank(rocks);
   section.add(ferns, rocks.build(stone));
   function update(elapsed: number, night: number) {
+    if (!cutaway.visible) return;
     clock.uTime.value = elapsed;
     clock.uNight.value = night;
     ferns.visible = !snowCap.visible;
@@ -297,7 +304,7 @@ export function buildRectangularTerrace(
   });
 
   return {
-    group: root, water, snowCap, moatCurve, koiCurves,
+    group: root, cutaway, water, snowCap, moatCurve, koiCurves,
     lotusAnchor: toWorld(-5.55, 3, .44),
     grottoFocus: toWorld(CAVE.x, FRONT - .2, CAVE.y + .08),
     hitsGrotto: cavePicker(section),

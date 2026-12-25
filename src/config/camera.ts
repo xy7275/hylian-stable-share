@@ -123,6 +123,31 @@ export interface CameraPreset {
   zoom: number;
 }
 
+// Fly around the subject. A straight chord between opposite viewpoints can
+// put the near plane through the globe, especially after a low manual orbit.
+export function orbitFlight(camera: THREE.OrthographicCamera, target: THREE.Vector3,
+  destination: CameraPreset, duration: number) {
+  const from = new THREE.Spherical().setFromVector3(camera.position.clone().sub(target));
+  const to = new THREE.Spherical().setFromVector3(destination.pos.clone().sub(destination.target));
+  const angle = to.theta - from.theta;
+  const sweep = Math.atan2(Math.sin(angle), Math.cos(angle));
+  const startTarget = target.clone();
+  const startZoom = camera.zoom;
+  const start = performance.now();
+  return (now: number) => {
+    const t = THREE.MathUtils.smoothstep(now - start, 0, duration);
+    target.lerpVectors(startTarget, destination.target, t);
+    camera.position.setFromSphericalCoords(
+      THREE.MathUtils.lerp(from.radius, to.radius, t),
+      THREE.MathUtils.lerp(from.phi, to.phi, t),
+      from.theta + sweep * t
+    ).add(target);
+    camera.zoom = THREE.MathUtils.lerp(startZoom, destination.zoom, t);
+    camera.updateProjectionMatrix();
+    return t === 1;
+  };
+}
+
 export function buildCameraPresets(stableGroup: THREE.Group, grottoFocus: THREE.Vector3): Record<string, CameraPreset> {
   const center = stableGroup.localToWorld(new THREE.Vector3(0, 3.15, -0.05));
   const refDir = new THREE.Vector3(0.44, 0.3, 0.84).normalize();

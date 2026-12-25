@@ -6,6 +6,31 @@ body.globe-view .idle-quote { font-size: clamp(15px, 1.65vw, 23px); }
 body.globe-view .idle-kicker { margin-bottom: 4px; }
 body.globe-view .idle-return { margin-top: 5px; }
 
+#shakeGlobe, .shake-hint, body.globe-view .pan-hint { display: none; }
+body.globe-view .shake-hint { display: inline; }
+body.globe-view:not(.interior-mode) #shakeGlobe {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 10px 0;
+  background: linear-gradient(130deg, #493338f5, #292331eb);
+  color: #ffe1a9;
+  border: 1px solid #ebbc7c80;
+  border-radius: 16px;
+  box-shadow: 0 5px 16px #08081a38, inset 0 1px #ffeac521;
+}
+body.globe-view #shakeGlobe:hover { color: #fff4d9; border-color: #ffdb99; }
+#shakeGlobe:active { transform: translateY(1px); }
+#shakeGlobe svg { transition: transform .42s ease; }
+#shakeGlobe:hover svg { transform: rotate(60deg); }
+@media (max-width: 760px) {
+  body.globe-view:not(.interior-mode) #shakeGlobe { position: static; width: auto; padding: 5px 10px; }
+}
+
 /* One-click Christmas unboxing animation */
 #christmasUnwrap {
   position: fixed;
