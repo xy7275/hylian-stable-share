@@ -7,6 +7,12 @@ import {
 } from '../mathHelpers';
 import type { MaterialBank } from '../materials';
 import { buildLotusBlossom, buildLotusBud } from './horsesAndPond';
+import { BACK, BASE, BED, CAVE, FRONT, SIDE, WATER, spillDistance } from './section/layout';
+import { buildRockSection, cavePicker } from './section/limestone';
+import { addCascades, waterClock } from './section/cascades';
+import { Scree } from './section/scree';
+import { addGrotto } from './section/grotto';
+import { riverbank } from './section/riverbank';
 
 export interface TerraceBundle {
   group: THREE.Group;
@@ -15,22 +21,19 @@ export interface TerraceBundle {
   moatCurve: THREE.CatmullRomCurve3;
   koiCurves: THREE.CatmullRomCurve3[];
   lotusAnchor: THREE.Vector3;
+  grottoFocus: THREE.Vector3;
+  hitsGrotto: (ray: THREE.Ray) => boolean;
+  update: (elapsed: number, night: number) => void;
 }
 
-// Cross-section of a single milled tray from the underside to the water.
-// Each row specifies the offset from the pond, elevation, wood tint and
-// whether the strip above it is brass. All strips share the same rim path.
+// Turned, dark walnut foot. Heights are relative to the underside.
 const PROFILE: [number, number, number, boolean?][] = [
-  [0.012, -0.40, 0.38], [0.15, -0.40, 0.52], [0.205, -0.36, 0.68],
-  [0.225, -0.32, 0.76], [0.225, -0.27, 0.83], [0.208, -0.245, 0.92],
-  [0.16, -0.222, 0.44], [0.16, -0.188, 0.32], [0.197, -0.16, 0.82],
-  [0.197, -0.129, 0.86, true], [0.197, -0.107, 1],
-  [0.197, 0.264, 1.06], [0.183, 0.279, 0.57], [0.183, 0.303, 0.48],
-  [0.215, 0.325, 1, true], [0.228, 0.355, 1.15],
-  [0.246, 0.371, 1.17], [0.246, 0.424, 1.12], [0.236, 0.45, 1.24],
-  [0.214, 0.469, 1.25], [0.19, 0.476, 1.1], [0.09, 0.476, 1.02],
-  [0.065, 0.469, 0.92, true], [0.033, 0.469, 1], [0.008, 0.448, 0.63],
-  [-0.006, 0.416, 0.55], [-0.006, 0.30, 0.4],
+  [.04, 0, .18], [.196, 0, .27], [.261, .038, .35],
+  [.279, .066, .52], [.279, .096, .53], [.245, .124, .48],
+  [.21, .134, .18], [.21, .161, .21], [.24, .184, .48],
+  [.24, .221, .48, true], [.24, .232, .43], [.24, .253, .55],
+  [.285, .28, .61], [.289, .299, .67], [.273, .32, .73],
+  [.054, .32, .23], [.054, .27, .23],
 ];
 
 function buildTrayRim(edge: THREE.Vector2[], outer: THREE.Vector2[], M: MaterialBank) {
@@ -70,7 +73,11 @@ function buildTrayRim(edge: THREE.Vector2[], outer: THREE.Vector2[], M: Material
   geom.setIndex(wood.concat(brass));
   geom.addGroup(0, wood.length, 0);
   geom.addGroup(wood.length, brass.length, 1);
-  const rim = new THREE.Mesh(geom, [M.woodPlinth, M.inlaidBrass]);
+  const woodFinish = M.woodPlinth.clone();
+  woodFinish.roughness = .62;
+  woodFinish.color.setHex(0xb3a49a);
+  const rim = new THREE.Mesh(geom, [woodFinish, M.inlaidBrass]);
+  rim.position.y = BASE;
   rim.name = 'Turned walnut rim with brass inlay';
   rim.receiveShadow = true;
   rim.castShadow = true;
@@ -84,7 +91,7 @@ export function buildRectangularTerrace(
   waterMat: THREE.Material
 ): TerraceBundle {
   const root = new THREE.Group();
-  root.name = 'Walnut miniature landscape tray';
+  root.name = 'Limestone island on walnut foot';
   scene.add(root);
 
   const toWorld = (lx: number, lz: number, wy = 0) => {
@@ -120,10 +127,11 @@ export function buildRectangularTerrace(
 
   const innerPts = toWorld2D(roundedRect(inner.x0, inner.x1, inner.z0, inner.z1, 0.26));
   const meadowPts = toWorld2D(roundedRect(inner.x0 + 0.025, inner.x1 - 0.025, inner.z0 + 0.025, inner.z1 - 0.025, 0.23));
-  const outerPts = toWorld2D(roundedRect(outer.x0, outer.x1, outer.z0, outer.z1, 0.35, 12));
-  const moatRaw = roundedRect(outer.x0 + 0.07, outer.x1 - 0.07, outer.z0 + 0.07, outer.z1 - 0.07, 0.28, 12);
+  const rimRaw = roundedRect(outer.x0, outer.x1, outer.z0, outer.z1, .35, 12);
+  const outerPts = toWorld2D(rimRaw);
+  const moatRaw = roundedRect(-SIDE, SIDE, BACK, FRONT, 0.28, 12);
   const moatPts = toWorld2D(moatRaw);
-  const waterY = 0.405;
+  const waterY = WATER;
 
   const ponds = [
     { id: 'lotus-cove', cx: -5.55, cz: 3, rx: 1.28, rz: 1.04, amp: [0.19, 0.09, 0.055], phase: [0.55, -0.5, -0.2] },
@@ -142,10 +150,30 @@ export function buildRectangularTerrace(
   };
   const pondHoles = ponds.map((p) => toWorld2D(pondPoly(p)));
 
-  // The basin floor and the return of the lip overlap below the waterline.
-  const floor = extrudePoly(outerPts, 0.355, 0.75, M.woodDark);
+  const floor = extrudePoly(moatPts, 0.35, 0.052, M.stoneDark);
   floor.name = 'Recessed basin';
-  root.add(floor, buildTrayRim(moatPts, outerPts, M));
+  root.add(floor, buildTrayRim(moatPts, outerPts, M), extrudePoly(outerPts, BED - .01, BED - BASE - .01, M.woodDark));
+
+  const section = new THREE.Group();
+  section.position.copy(stableGroup.position).setY(0);
+  section.rotation.y = stableGroup.rotation.y;
+  section.name = 'Limestone cutaway';
+  root.add(section);
+  const outline = moatRaw.map(([x, z]) => new THREE.Vector2(x, z));
+  const outward = rimRaw.map(([x, z], i) => new THREE.Vector2(x, z).sub(outline[i]).normalize());
+  const stone = buildRockSection(section, outline, outward);
+  const clock = waterClock();
+  const rocks = new Scree();
+  addCascades(section, clock, stone, rocks);
+  const updateLamp = addGrotto(section, M, stone, rocks, clock);
+  const ferns = riverbank(rocks);
+  section.add(ferns, rocks.build(stone));
+  function update(elapsed: number, night: number) {
+    clock.uTime.value = elapsed;
+    clock.uNight.value = night;
+    ferns.visible = !snowCap.visible;
+    updateLamp(elapsed);
+  }
 
   // Jade moat water
   const moatShape = makeShape(moatPts);
@@ -217,6 +245,7 @@ export function buildRectangularTerrace(
     [5.1, -3.65, 0.18], [5.6, -3.45, 0.19], [5.45, -4.05, 0.16], [4.8, -3.45, 0.16], [5.95, -3.7, 0.16],
   ];
   pads.forEach(([x, z, s], idx) => {
+    if (spillDistance(x, z) < 1.06) return;
     const padMesh = new THREE.Mesh(padGeom, M.padMats[idx % M.padMats.length]);
     padMesh.position.copy(toWorld(x, z, waterY + 0.009));
     padMesh.scale.setScalar(s);
@@ -232,6 +261,7 @@ export function buildRectangularTerrace(
     [5.25, -3.65, 0.78, 24], [5.6, -4.05, 0.58, 25],
   ];
   for (const [x, z, s, seed] of blossoms) {
+    if (spillDistance(x, z) < 1.06) continue;
     const b = buildLotusBlossom(M, s, seed);
     b.position.copy(toWorld(x, z, waterY + 0.035));
     tagInteractive(b, 'pond');
@@ -239,6 +269,7 @@ export function buildRectangularTerrace(
   }
 
   for (const [x, z, s] of [[-5.75, 4.86, 0.63], [-3.35, 4.84, 0.55], [-7.84, 1.6, 0.58], [7.84, -2.5, 0.55]]) {
+    if (spillDistance(x, z) < 1.06) continue;
     const bud = buildLotusBud(M, s);
     bud.position.copy(toWorld(x, z, waterY + 0.03));
     tagInteractive(bud, 'pond');
@@ -260,5 +291,11 @@ export function buildRectangularTerrace(
     return new THREE.CatmullRomCurve3(pts, true, 'centripetal');
   });
 
-  return { group: root, water, snowCap, moatCurve, koiCurves, lotusAnchor: toWorld(-5.55, 3, 0.44) };
+  return {
+    group: root, water, snowCap, moatCurve, koiCurves,
+    lotusAnchor: toWorld(-5.55, 3, .44),
+    grottoFocus: toWorld(CAVE.x, FRONT - .2, CAVE.y + .08),
+    hitsGrotto: cavePicker(section),
+    update,
+  };
 }

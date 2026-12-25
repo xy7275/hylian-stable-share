@@ -17,6 +17,35 @@ export const VIEW_WORLD_W = REF_WIDTH / PIXELS_PER_UNIT;
 export const VIEW_WORLD_H = REF_HEIGHT / PIXELS_PER_UNIT;
 export const ELEVATION_PX_FACTOR = PIXELS_PER_UNIT * CAM_UP.y;
 
+// Dimensions in world units, unobstructed edges as fractions of the canvas.
+export interface SceneViewport {
+  width: number;
+  height: number;
+  left: number;
+  top: number;
+  bottom: number;
+  shiftX: number;
+  shiftY: number;
+}
+
+export function frameViewport(
+  camera: THREE.OrthographicCamera, view: SceneViewport,
+  blend = 0, centerX = 0, centerY = 0, scale = 1
+) {
+  // Release the overview's toolbar clearance when moving into a close-up.
+  const overview = 1 - THREE.MathUtils.smoothstep(camera.zoom, 1, 1.38);
+  const x = THREE.MathUtils.lerp(VIEW_OFFSET_X + view.shiftX * overview, centerX, blend);
+  const y = THREE.MathUtils.lerp(VIEW_OFFSET_Y + view.shiftY * overview, centerY, blend);
+  const left = x - view.width * scale / 2, right = x + view.width * scale / 2;
+  const top = y + view.height * scale / 2, bottom = y - view.height * scale / 2;
+  if (camera.left === left && camera.right === right && camera.top === top && camera.bottom === bottom) return;
+  camera.left = left;
+  camera.right = right;
+  camera.top = top;
+  camera.bottom = bottom;
+  camera.updateProjectionMatrix();
+}
+
 export function projectScreenToGround(px: number, py: number): { x: number; z: number } {
   const rx = CAM_RIGHT.x;
   const rz = CAM_RIGHT.z;
@@ -94,22 +123,25 @@ export interface CameraPreset {
   zoom: number;
 }
 
-export function buildCameraPresets(stableGroup: THREE.Group): Record<string, CameraPreset> {
+export function buildCameraPresets(stableGroup: THREE.Group, grottoFocus: THREE.Vector3): Record<string, CameraPreset> {
   const center = stableGroup.localToWorld(new THREE.Vector3(0, 3.15, -0.05));
   const refDir = new THREE.Vector3(0.44, 0.3, 0.84).normalize();
-  const refTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -0.8, 0)), refDir, 0, 0, 1);
+  const refTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -1.69, 0)), refDir);
 
   // Traveler preset: closer & lower greeting view facing STABLE entrance & campfire
   const travelerFocus = stableGroup.localToWorld(new THREE.Vector3(0.7, 1.55, 1.55));
   const travelerDir = new THREE.Vector3(0.32, 0.14, 0.94).normalize();
   const travelerTarget = computeOrthoTargetForView(travelerFocus, travelerDir, 0, 0, 1.78);
 
+  const grottoDir = new THREE.Vector3(-.114, .205, 1).normalize().applyQuaternion(stableGroup.quaternion);
+  const grottoTarget = computeOrthoTargetForView(grottoFocus, grottoDir, .205);
+
   const backDir = new THREE.Vector3(-0.55, 0.34, -0.76).normalize();
   const leftDir = new THREE.Vector3(-0.92, 0.34, 0.1).normalize();
   const rightDir = new THREE.Vector3(0.9, 0.34, -0.18).normalize();
   const topDir = new THREE.Vector3(0.07, 1, 0.27).normalize();
 
-  const backTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -1, 0)), backDir, 0, 0, 0.9);
+  const backTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -1.76, 0)), backDir, 0, 0, 0.9);
   const leftTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -1.1, 0)), leftDir, 0, 0, 0.82);
   const rightTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -1.1, 0)), rightDir, 0, 0, 0.82);
   const topTarget = computeOrthoTargetForView(center.clone().add(new THREE.Vector3(0, -1.4, 0)), topDir, 0, 0, 0.72);
@@ -122,6 +154,11 @@ export function buildCameraPresets(stableGroup: THREE.Group): Record<string, Cam
 
   return {
     reference,
+    grotto: {
+      pos: grottoTarget.clone().addScaledVector(grottoDir, 20),
+      target: grottoTarget,
+      zoom: 4.42,
+    },
     traveler: {
       pos: travelerTarget.clone().addScaledVector(travelerDir, 22),
       target: travelerTarget,

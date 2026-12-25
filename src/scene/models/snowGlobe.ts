@@ -1,17 +1,9 @@
 import * as THREE from 'three';
-import { VIEW_OFFSET_X, VIEW_OFFSET_Y } from '../../config/camera';
+import { frameViewport, type SceneViewport } from '../../config/camera';
 import { createRng } from '../mathHelpers';
 import type { MaterialBank } from '../materials';
 import { makeCanvasTex } from '../textures';
-
-// Frustum dimensions in world units, usable edges in viewport fractions.
-interface GlobeViewport {
-  width: number;
-  height: number;
-  left: number;
-  top: number;
-  bottom: number;
-}
+import { BASE } from './section/layout';
 
 // The tray is centred half a unit behind the tent. Its furthest bottom
 // corner is 10.61 units from the centre of the glass, before rounding.
@@ -156,12 +148,12 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
   const root = new THREE.Group();
   root.name = 'Christmas snow globe';
   root.position.copy(stable.localToWorld(new THREE.Vector3(0, 0, -.5)));
-  root.position.y = 0;
+  root.position.y = BASE + .21;
   root.rotation.y = stable.rotation.y;
   root.visible = false;
   scene.add(root);
   const center = root.position.clone();
-  center.y = CENTRE_Y;
+  center.y += CENTRE_Y;
   const bounds = new THREE.Sphere(center, RADIUS);
   const shell = glassShell();
   root.add(shell);
@@ -242,12 +234,15 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
   let amount = 0;
   let enclosed = false;
 
-  function frame(camera: THREE.OrthographicCamera, view: GlobeViewport, enabled: boolean, dt: number) {
+  function frame(camera: THREE.OrthographicCamera, view: SceneViewport, enabled: boolean, dt: number) {
     // A small dead band keeps trackpads from toggling the shell repeatedly.
     // Settle fully in either view, even when zooming stops between wheel ticks.
     enclosed = enabled && camera.zoom < (enclosed ? .936 : .895);
     const target = enclosed ? 1 : 0;
-    if (!amount && !target) return 0;
+    if (!amount && !target) {
+      frameViewport(camera, view);
+      return 0;
+    }
     amount = enabled ? THREE.MathUtils.damp(amount, target, 8.8, dt) : 0;
     if (Math.abs(amount - target) < .001) amount = target;
     const reveal = THREE.MathUtils.smoothstep(amount, .36, .9);
@@ -271,13 +266,8 @@ export function buildSnowGlobe(scene: THREE.Scene, stable: THREE.Group, M: Mater
     const scale = THREE.MathUtils.lerp(1, camera.zoom / displayZoom, amount);
     const rightShift = Math.max(0, (view.left - .5) * view.width / displayZoom + RADIUS);
     const downShift = (view.top + view.bottom - 1) * .5 * view.height / displayZoom;
-    const x = THREE.MathUtils.lerp(VIEW_OFFSET_X, cameraSpace.x - rightShift, amount);
-    const y = THREE.MathUtils.lerp(VIEW_OFFSET_Y, cameraSpace.y + (RADIUS - below) * .5 + downShift, amount);
-    camera.left = x - view.width * scale / 2;
-    camera.right = x + view.width * scale / 2;
-    camera.top = y + view.height * scale / 2;
-    camera.bottom = y - view.height * scale / 2;
-    camera.updateProjectionMatrix();
+    frameViewport(camera, view, amount, cameraSpace.x - rightShift,
+      cameraSpace.y + (RADIUS - below) * .5 + downShift, scale);
     return amount;
   }
   return { bounds, frame };

@@ -11,8 +11,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
 import {
   CAM_DIR,
-  VIEW_OFFSET_X,
-  VIEW_OFFSET_Y,
+  frameViewport,
   VIEW_WORLD_H,
   VIEW_WORLD_W,
   WORLD_PIVOT,
@@ -137,7 +136,7 @@ setupProceduralEnvironment(renderer, scene);
 
 const dioramaState: DioramaState = { scene, time: 0, animated: [], water: null, mistGroup: null };
 const camera = createDioramaCamera();
-const viewport = { width: 0, height: 0, left: 0, top: 0, bottom: 1 };
+const viewport = { width: 0, height: 0, left: 0, top: 0, bottom: 1, shiftX: 0, shiftY: 0 };
 const topActions = document.querySelector('.top-actions')!;
 let moonCeiling = 0;
 function measureSky() {
@@ -172,8 +171,6 @@ function handleResize() {
     vw *= 1.075;
     vh = vw / aspect;
   }
-  viewport.width = vw;
-  viewport.height = vh;
   measureSky();
   // Measure the actual toolbar bounds once per resize, including wrapped controls.
   const rail = document.querySelector('.left-rail')!.getBoundingClientRect();
@@ -183,11 +180,21 @@ function handleResize() {
   viewport.left = isShot || railBelow ? .03 : (rail.right + 12) / w;
   viewport.top = isShot ? .07 : Math.min(.32, (seasons.bottom + 12) / h);
   viewport.bottom = isShot ? .93 : Math.max(.72, ((railBelow ? rail.top : dock.top) - 12) / h);
-  camera.left = -vw / 2 + VIEW_OFFSET_X;
-  camera.right = vw / 2 + VIEW_OFFSET_X;
-  camera.top = vh / 2 + VIEW_OFFSET_Y;
-  camera.bottom = -vh / 2 + VIEW_OFFSET_Y;
-  camera.updateProjectionMatrix();
+  viewport.shiftX = viewport.shiftY = 0;
+  // The tray and its projecting rock pools span about 18 by 11.4 units
+  // in the reference view. Keep them inside the usable desktop area.
+  if (!isShot && w > 760) {
+    vh = Math.max(vh,
+      11.58 / (viewport.bottom - viewport.top),
+      18.1 / (aspect * (.982 - viewport.left))
+    );
+    vw = vh * aspect;
+    viewport.shiftX = Math.min(0, (.5 - viewport.left) * vw - 9.1);
+    viewport.shiftY = (viewport.top + viewport.bottom - 1) * .5 * vh + .076;
+  }
+  viewport.width = vw;
+  viewport.height = vh;
+  frameViewport(camera, viewport);
 }
 handleResize();
 window.addEventListener('resize', handleResize);
@@ -328,7 +335,7 @@ const christmas = buildChristmasScene({
 const { group: koiGroup, koi } = buildKoiSchool(scene, terrace.koiCurves);
 
 // Presets (with distinct reference & traveler views!)
-const presets = buildCameraPresets(rt.group);
+const presets = buildCameraPresets(rt.group, terrace.grottoFocus);
 let camAnim: {
   t0: number;
   dur: number;
@@ -1497,6 +1504,12 @@ let downX = 0;
 let downY = 0;
 let hoverTimer = 0;
 
+function resetHover() {
+  clearTimeout(hoverTimer);
+  hoverTipEl.classList.remove('visible');
+  canvas.classList.remove('interactive-hover');
+}
+
 const HOVER_LABELS: Record<string, string> = {
   bell: '🔔 点击敲响铜铃',
   entrance: '🚪 查看门头与铜铃',
@@ -1506,6 +1519,7 @@ const HOVER_LABELS: Record<string, string> = {
   wagon: '🛒 点击查看旅行货车',
   horse: '🐎 点击互动旅马伙伴',
   pond: '💧 点击轻点莲池激起涟漪',
+  grotto: '近看地下暗河 · 双击返回',
   photoFrame: '🖼 点击查看 / 更换画作',
 };
 
@@ -1525,6 +1539,9 @@ function pickInteractive(clientX: number, clientY: number): { korokId?: string; 
   }
 
   raycaster.setFromCamera(ndc, camera);
+  if (!document.body.classList.contains('globe-view') && terrace.hitsGrotto(raycaster.ray)) {
+    return { interactiveId: 'grotto' };
+  }
 
   // Check visible Korok props first
   const kObjs = koroks.getInteractiveObjects().filter((o) => o.visible);
@@ -1546,6 +1563,7 @@ function pickInteractive(clientX: number, clientY: number): { korokId?: string; 
 }
 
 canvas.addEventListener('pointerdown', (e) => {
+  resetHover();
   downX = e.clientX;
   downY = e.clientY;
   if (!inInterior && controls.autoRotate) {
@@ -1576,6 +1594,11 @@ canvas.addEventListener('pointerup', (e) => {
     koroks.discover(hit.korokId, hit.point);
     return;
   }
+  if (hit.interactiveId === 'grotto') {
+    closeInfoCard();
+    flyToPreset('grotto');
+    return;
+  }
   if (hit.interactiveId) {
     const id = hit.interactiveId === 'bell' ? 'entrance' : hit.interactiveId;
     if (immersiveActive) triggerAction(id, hit.point);
@@ -1584,12 +1607,10 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 canvas.addEventListener('pointermove', (e) => {
-  if (e.buttons !== 0) {
-    hoverTipEl.classList.remove('visible');
-    return;
-  }
+  if (e.buttons !== 0 || camAnim) return resetHover();
   clearTimeout(hoverTimer);
   hoverTimer = window.setTimeout(() => {
+    if (camAnim) return resetHover();
     const hit = pickInteractive(e.clientX, e.clientY);
     canvas.classList.toggle('interactive-hover', !!hit);
     if (hit) {
@@ -1609,7 +1630,8 @@ canvas.addEventListener('pointermove', (e) => {
     }
   }, 35);
 }, { passive: true });
-canvas.addEventListener('pointerleave', () => hoverTipEl.classList.remove('visible'));
+canvas.addEventListener('pointerleave', resetHover);
+canvas.addEventListener('wheel', resetHover, { passive: true });
 
 canvas.addEventListener('dblclick', () => {
   if (!inInterior) flyToPreset('reference');
@@ -1716,6 +1738,7 @@ function animate() {
   if (globeAmount > .52 && activeHotspot && !document.body.classList.contains('globe-view')) closeInfoCard();
   document.body.classList.toggle('globe-view', globeAmount > .52);
   waterMat.uniforms.uTime.value = elapsed;
+  terrace.update(elapsed, lighting.getNightFactor());
 
   // Background ridge parallax tied to camera azimuth
   const azim = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
