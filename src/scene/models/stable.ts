@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { batchRigid } from '../batchRigid';
 import { CAM_DIR, screenToWorld } from '../../config/camera';
 import {
   addBox,
@@ -1210,24 +1211,28 @@ export function buildStableScene(
   const apexR = 0.56;
   const apexY = 3.58;
 
-  buildDais(root, M);
-  buildTentWalls(root, M, wallR, daisTop, eaveTop);
+  batchRigid(buildDais(root, M));
+  batchRigid(buildTentWalls(root, M, wallR, daisTop, eaveTop));
   const entrance = buildEntrance(root, M, wallR, daisTop, bundle);
+  batchRigid(entrance.group, [entrance.bell, entrance.bellWaveRing]);
   bundle.bellGroup = entrance.bell;
   bundle.bellWaveRing = entrance.bellWaveRing;
   bundle.bellLight = entrance.bellLight;
-  buildRoof(root, M, { eaveR, eaveY, apexR, apexY });
+  batchRigid(buildRoof(root, M, { eaveR, eaveY, apexR, apexY }));
   buildValance(root, M, { eaveR, eaveY });
   buildHornPost(root, -1, M);
   buildHornPost(root, 1, M);
-  buildTower(root, M, apexY);
+  batchRigid(buildTower(root, M, apexY));
 
   const head = buildGiantHorseHead(M);
+  batchRigid(head);
   head.position.set(0.14, 6.42, 0.06);
   root.add(head);
   bundle.head = head;
 
   const campRes = buildSupplyCampAndWagon(root, M);
+  batchRigid(campRes.group, [campRes.fire, campRes.wagon]);
+  batchRigid(campRes.wagon, campRes.wagon.children.filter(c => c.userData.isWagonWheel || c.userData.isWagonLantern));
   bundle.campfire = campRes.campfire;
   bundle.potGroup = campRes.pot;
   bundle.wagonGroup = campRes.wagon;
@@ -1441,6 +1446,8 @@ export function buildStableScene(
     }
   });
   bundle.garden = garden;
+  bundle.flowers.userData.count = bundle.flowers.children.length;
+  batchRigid(bundle.flowers);
 
   root.updateMatrixWorld(true);
 
@@ -1456,6 +1463,8 @@ export function buildStableScene(
   seatOnGround(bundle.horse2);
   seatOnGround(bundle.hitch);
   seatOnGround(bundle.wagonGroup);
+  batchRigid(horse);
+  batchRigid(horse2);
   root.updateMatrixWorld(true);
 
   return { bundle, groundY };

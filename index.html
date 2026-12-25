@@ -243,9 +243,14 @@
     <div class="modal-card book-modal-card">
       <div class="modal-head book-modal-head">
         <div>
-          <p class="eyebrow">STABLE JOURNAL GUESTBOOK · 驿站手帐留言册</p>
-          <h2 id="boardTitle">林克，把今天记进手帐吧</h2>
+          <p class="eyebrow">DUELING PEAKS · GUESTBOOK</p>
+          <h2 id="boardTitle">驿站留言簿</h2>
         </div>
+        <div class="book-switch" id="bookSwitch" role="group" aria-label="选择留言簿" hidden>
+          <button type="button" id="bookPublic" aria-pressed="true">旅人留言</button>
+          <button type="button" id="bookLocal" aria-pressed="false">私人手记</button>
+        </div>
+        <button id="bookSync" class="book-sync" type="button" title="重新同步" aria-live="polite" hidden></button>
         <button class="close-btn" id="closeBoard" type="button" aria-label="关闭手帐留言册">×</button>
       </div>
 
@@ -288,7 +293,8 @@
         <!-- Left page: paginated travel entries -->
         <section class="book-page book-page-left" aria-label="旅途往事">
           <div class="page-head">
-            <span class="page-tag">旅途往事 · ARCHIVE</span>
+            <span class="page-tag" id="bookArchive">旅途往事 · ARCHIVE</span>
+            <button type="button" id="bookLatest" class="book-link" hidden>有新留言 ↑</button>
             <span class="page-num" id="bookPageNum">第 1 / 1 页</span>
           </div>
           <div class="book-entries" id="boardMessages" aria-live="polite"></div>
@@ -303,11 +309,15 @@
         <!-- Right page: write new DIY entry -->
         <section class="book-page book-page-right" aria-label="落笔留念">
           <div class="page-head">
-            <span class="page-tag">落笔留念 · NEW NOTE</span>
+            <span class="page-tag" id="bookEditor">落笔留念 · NEW NOTE</span>
             <span class="page-date" id="bookToday">今日手记</span>
           </div>
           <form id="boardForm" class="book-form">
-            <p class="book-quote">“把行囊放一放，留一段今日的微风与炉火。”</p>
+            <p class="book-quote" id="bookQuote">“把行囊放一放，留一段今日的微风与炉火。”</p>
+            <label id="guestNameLabel" class="guest-name" hidden>旅人署名
+              <input type="text" id="guestName" placeholder="匿名旅人" maxlength="16" autocomplete="off">
+            </label>
+            <button type="button" id="cancelReply" class="book-link" hidden>← 返回留言簿</button>
             <div class="stamp-picker" id="stampPicker" role="group" aria-label="选择心情贴纸">
               <button type="button" class="stamp-btn active" data-stamp="🔥" title="暖炉">🔥</button>
               <button type="button" class="stamp-btn" data-stamp="🐴" title="旅马">🐴</button>
@@ -316,14 +326,15 @@
               <button type="button" class="stamp-btn" data-stamp="🍎" title="苹果">🍎</button>
               <button type="button" class="stamp-btn" data-stamp="✉" title="寄思">✉</button>
             </div>
-            <label class="board-label" for="boardInput">写下今日的一句话</label>
+            <label class="board-label" for="boardInput" id="boardPrompt">写下今日的一句话</label>
             <textarea id="boardInput" class="board-input" maxlength="240" rows="5" placeholder="可以是一件小事、一阵风、或一句没说出口的话…"></textarea>
             <div class="board-form-row">
               <span class="board-count" id="boardCount">0 / 240</span>
-              <button class="board-submit" type="submit">封存入册</button>
+              <span class="send-hint">Ctrl / ⌘ + Enter</span>
+              <button class="board-submit" type="submit" id="bookSubmit">封存入册</button>
             </div>
           </form>
-          <p class="book-hint">手帐留言与 DIY 风格均保存在本地浏览器，下次推门依然如故。</p>
+          <p class="book-hint" id="bookPrivacy">手记与纸张风格仅保存在本机浏览器。</p>
         </section>
 
         <div class="book-page-shadow" id="bookPageShadow" aria-hidden="true"></div>

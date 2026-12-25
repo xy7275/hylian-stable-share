@@ -1,4 +1,6 @@
 import { createPageTurn } from './pageTurn';
+import { sharedEnabled } from './sharedBook';
+import { initSharedJournal } from './sharedJournal';
 
 export interface GuestbookEntry {
   text: string;
@@ -238,7 +240,18 @@ export function initGuestbook(opts: {
     });
   }
 
-  const stepPage = (step: number) => turnPage((pendingPage ?? currentPage) + step);
+  const shared = sharedEnabled ? initSharedJournal({
+    turn: (forward, apply, done) => {
+      onFlip?.();
+      pageTurn.turn(forward, apply, done);
+    },
+    finish: finishTurn, localPage: renderCurrentPage, updateCount,
+    getStamp: () => selectedStamp, formatTime, onWrite, toast,
+  }) : null;
+  const stepPage = (step: number) => {
+    if (shared?.active) shared.step(step);
+    else turnPage((pendingPage ?? currentPage) + step);
+  };
   prevBtn.addEventListener('click', () => stepPage(-1));
   nextBtn.addEventListener('click', () => stepPage(1));
   cornerPeel?.addEventListener('click', () => stepPage(1));
@@ -349,15 +362,17 @@ export function initGuestbook(opts: {
   const closeButton = document.getElementById('closeBoard')!;
   function closeBoard() {
     finishTurn();
+    shared?.close();
     modal.classList.remove('open');
     document.body.classList.remove('reading');
     openButton.focus({ preventScroll: true });
   }
   openButton.addEventListener('click', () => {
-    renderCurrentPage();
     modal.classList.add('open');
     document.body.classList.add('reading');
-    const reading = messages.length > 0 || window.matchMedia('(max-width: 780px)').matches;
+    if (shared) shared.open();
+    else renderCurrentPage();
+    const reading = shared?.active || messages.length > 0 || window.matchMedia('(max-width: 780px)').matches;
     (reading ? closeButton : input).focus({ preventScroll: true });
   });
   closeButton.addEventListener('click', closeBoard);
@@ -373,6 +388,10 @@ export function initGuestbook(opts: {
       return;
     }
     finishTurn();
+    if (shared?.active) {
+      shared.submit(val);
+      return;
+    }
     messages.unshift({ text: val, time: Date.now(), stamp: selectedStamp });
     messages = messages.slice(0, 30);
     save();
@@ -389,15 +408,26 @@ export function initGuestbook(opts: {
   tickerChip.addEventListener('click', () => (tickerOpen ? closeTicker() : openTickerAt(0)));
   closeTickerBtn.addEventListener('click', closeTicker);
   window.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab' && modal.classList.contains('open')) {
+      const fields = [...modal.querySelectorAll<HTMLElement>('button:enabled, textarea, input')]
+        .filter(node => node.getClientRects().length && !node.closest('[inert]'));
+      const from = e.shiftKey ? fields[0] : fields.at(-1);
+      const to = e.shiftKey ? fields.at(-1) : fields[0];
+      if (document.activeElement === from || !modal.contains(document.activeElement)) {
+        e.preventDefault();
+        to?.focus();
+      }
+    }
     if (e.key === 'Escape') {
       if (modal.classList.contains('open')) closeBoard();
       else if (tickerOpen) closeTicker();
     }
-    if (modal.classList.contains('open') && document.activeElement !== input) {
+    if (modal.classList.contains('open') && !document.activeElement?.matches('input,textarea')) {
       if (e.key === 'ArrowRight') stepPage(1);
       else if (e.key === 'ArrowLeft') stepPage(-1);
     }
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey) && modal.classList.contains('open')) {
+    if (e.key === 'Enter' && !e.isComposing && (e.metaKey || e.ctrlKey) && modal.classList.contains('open')) {
+      e.preventDefault();
       form.requestSubmit();
     }
   });

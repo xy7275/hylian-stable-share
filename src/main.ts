@@ -3,6 +3,7 @@ import './styles/stage.css';
 import './styles/hud.css';
 import './styles/panels.css';
 import './styles/modals.css';
+import './styles/guestbook.css';
 import './styles/christmas.css';
 import './styles/responsive.css';
 
@@ -129,6 +130,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 
 const scene = new THREE.Scene();
@@ -319,7 +322,10 @@ const seasons = createSeasonSystem({
   terrace,
   water: terrace.water,
   oakHandles: rt.oakHandles,
-  onSeasonChange: (s) => lighting.apply(lighting.getSkyValue(), s),
+  onSeasonChange: (s) => {
+    lighting.apply(lighting.getSkyValue(), s);
+    renderer.shadowMap.needsUpdate = true;
+  },
 });
 
 const christmas = buildChristmasScene({
@@ -1433,6 +1439,7 @@ function enterInterior() {
   closeInfoCard();
   hoverTipEl.classList.remove('visible');
   inInterior = true;
+  renderer.shadowMap.needsUpdate = true;
   moon.group.visible = false;
   globe.frame(camera, viewport, false, 0);
 
@@ -1466,6 +1473,7 @@ function exitInterior() {
   if (!inInterior) return;
   photoWall.closeModal();
   inInterior = false;
+  renderer.shadowMap.needsUpdate = true;
   moon.group.visible = true;
   tentInterior.setVisible(false);
   for (const item of hiddenForInterior) {
@@ -1499,6 +1507,15 @@ window.addEventListener('keydown', (e) => {
 
 // 3D Raycaster direct clicking (works in exterior, immersive, AND interior photo wall!)
 const raycaster = new THREE.Raycaster();
+// Keep each moving mesh's world transform, but skip the scenery, foliage
+// and all non-interactive triangles when the pointer crosses the model.
+const pickTargets: THREE.Object3D[] = [terrace.water];
+rt.group.traverse(obj => {
+  if (obj.userData.interactiveId && (obj instanceof THREE.Mesh || obj instanceof THREE.Sprite)) {
+    pickTargets.push(obj);
+  }
+});
+const hitBuffer: THREE.Intersection[] = [];
 const ndc = new THREE.Vector2();
 let downX = 0;
 let downY = 0;
@@ -1554,12 +1571,9 @@ function pickInteractive(clientX: number, clientY: number): { korokId?: string; 
   }
 
   // Check main stable & terrace interactive meshes
-  const hits = raycaster.intersectObjects([rt.group, terrace.water], true);
-  for (const hit of hits) {
-    const id = hit.object.userData.interactiveId;
-    if (id) return { interactiveId: id, point: hit.point };
-  }
-  return null;
+  hitBuffer.length = 0;
+  const hit = raycaster.intersectObjects(pickTargets, false, hitBuffer)[0];
+  return hit ? { interactiveId: hit.object.userData.interactiveId, point: hit.point } : null;
 }
 
 canvas.addEventListener('pointerdown', (e) => {
@@ -1677,15 +1691,23 @@ function updateOverlays() {
 window.addEventListener('resize', () => { projDirty = true; });
 
 const startTime = performance.now();
+const fullscreenPanels = Array.from(document.querySelectorAll('.modal'));
 let lastFrame = startTime;
+let lastShadow = 0;
 
 function animate() {
   requestAnimationFrame(animate);
   const now = performance.now();
   const dt = Math.min(0.05, Math.max(0, (now - lastFrame) / 1000));
   lastFrame = now;
-  // Leave the compositor free to turn the book over a still, blurred scene.
-  if (guestbook.isOpen && !projDirty) return;
+  // Full-window panels can reuse the last frame behind their blurred backdrop.
+  if (document.hidden || (!projDirty && fullscreenPanels.some(p => p.classList.contains('open')))) return;
+  // The sun and the small moving shadow casters move slowly compared to
+  // the camera. Reuse the depth map between updates on high-refresh screens.
+  if (isShot || projDirty || now - lastShadow >= 40) {
+    renderer.shadowMap.needsUpdate = true;
+    lastShadow = now;
+  }
   const elapsed = isShot ? 1.6 : (now - startTime) / 1000;
   dioramaState.time = elapsed;
 
@@ -1729,6 +1751,7 @@ function animate() {
     interiorControls.update();
     tentInterior.update(elapsed);
     renderer.render(scene, interiorCamera);
+    projDirty = false;
     return;
   }
 
@@ -1951,6 +1974,7 @@ requestAnimationFrame(animate);
 requestAnimationFrame(() => window.setTimeout(() => {
   loadingEl.classList.add('done');
   document.body.classList.add('ready');
+  if (query.has('book') && !isShot) document.getElementById('openBoard')?.click();
 }, isShot ? 150 : 500));
 
 // Debug handle

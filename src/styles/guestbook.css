@@ -1,0 +1,91 @@
+/* Shared letters and local notes occupy the same book, never the same draft. */
+#boardModal [hidden] { display: none !important; }
+.book-modal-head { align-items: center; gap: 14px; }
+.book-modal-head h2 { font-size: 23px; }
+.book-modal-head .close-btn { margin-left: auto; }
+.book-switch {
+  display: flex;
+  padding: 3px;
+  margin-left: 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(0,0,0,.16);
+}
+.book-switch button, .book-sync {
+  color: #e2cab2;
+  background: none;
+  border: 0;
+  padding: 7px 15px;
+  border-radius: 999px;
+  font: 12px var(--sans);
+  cursor: pointer;
+}
+.book-switch [aria-pressed="true"] { background: #f0cd91; color: #382314; font-weight: 700; }
+.book-sync { margin-left: auto; padding: 5px; font-size: 11px; }
+.book-sync:not([hidden]) + .close-btn { margin-left: 0; }
+.book-sync::before {
+  display: inline-block; content: ""; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 7px; background: var(--gold); color: var(--gold);
+}
+.book-sync[data-state="live"]::before { background: #90dcc2; box-shadow: 0 0 7px #80d8b977; }
+.book-sync[data-state="error"] { color: #ffbfaa; }
+.book-sync[data-state="error"]::before { background: #ffab8c; }
+#boardModal button:focus-visible { outline: 2px solid #cb8c39; outline-offset: 2px; }
+.guest-name {
+  display: flex; align-items: center; gap: 12px;
+  color: var(--page-muted); font: 12px var(--sans);
+}
+.guest-name input, .guest-name .paper-field {
+  flex: 1; min-width: 0; padding: 7px 10px; border-radius: 8px;
+  background: var(--card-bg); border: 1px solid var(--card-border);
+  color: var(--page-ink); font: 13px var(--serif); user-select: text;
+}
+.guest-name input::placeholder { color: var(--page-muted); }
+.guest-name input:focus { outline: 2px solid #c48f54; }
+.book-link {
+  background: transparent; border: none; color: var(--page-muted);
+  cursor: pointer; font: 12px var(--sans); padding: 2px 4px; border-radius: 5px;
+}
+.book-link:hover { color: var(--page-ink); background: var(--page-rule); }
+.book-link:disabled, .board-submit:disabled { opacity: .66; cursor: progress; }
+#cancelReply, #bookLatest { align-self: flex-start; color: var(--page-ink); background: var(--page-rule); padding: 4px 9px; }
+#bookLatest { font-size: 11px; }
+.public-note { flex: none; padding: 10px 13px 7px; }
+.public-note .book-entry-head { justify-content: flex-start; min-height: 18px; }
+.note-author { font: bold 13px var(--serif); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.note-own { color: var(--page-muted); font-size: 10px; border: 1px solid var(--card-border); padding: 0 3px; border-radius: 4px; }
+.public-note .book-entry-meta { margin-left: auto; flex-shrink: 0; }
+.public-note time { font-size: 10.5px; }
+.book-entry-text { white-space: pre-wrap; }
+.note-actions { display: flex; gap: 8px; justify-content: flex-end; min-height: 23px; }
+.note-actions .book-link { padding: 3px 9px; border-radius: 99px; background: var(--page-rule); }
+.note-actions .book-link:hover { box-shadow: inset 0 0 0 1px var(--card-border); }
+.send-hint { font: 11px var(--sans); color: var(--page-muted); margin-left: auto; }
+.board-count { font-size: 11px; }
+.heart { font-size: 14px; min-width: 42px; }
+.heart.sending { cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  .heart.sending[aria-pressed="true"] { animation: stamp-heart .32s ease-out; }
+  @keyframes stamp-heart { 40% { transform: scale(1.18) rotate(-5deg); } }
+}
+.heart[aria-pressed="true"] { color: #a4363c; }
+.journal-book[data-paper="starry"] .heart[aria-pressed="true"] { color: #ff9c9c; }
+.thread-root { border-left: 3px solid #bd8e4f; }
+.thread-root ~ .public-note { margin-left: 18px; }
+.journal-empty {
+  flex: 1; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; gap: 10px; text-align: center; color: var(--page-muted); font: 13px/1.7 var(--serif);
+}
+.journal-empty span { font-size: 38px; transform: rotate(-9deg); }
+.journal-empty strong { font-size: 16px; color: var(--page-ink); }
+.journal-empty p { margin: 0; }
+.book-hint { font-size: 11px; opacity: 1; }
+.paper-field { white-space: pre-wrap; overflow: hidden; overflow-wrap: anywhere; }
+.paper-stamps { height: 32px; padding: 6px; font-size: 16px; letter-spacing: 17px; white-space: nowrap; }
+.paper-meta { color: var(--page-muted); font-size: 11px; align-items: center; }
+@media (max-width: 780px) {
+  .send-hint { display: none; }
+  .book-modal-head { flex-wrap: wrap; gap: 5px; }
+  .book-switch { margin-left: 0; }
+  .book-switch button { padding: 6px 10px; }
+}

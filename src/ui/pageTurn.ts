@@ -43,6 +43,23 @@ function copyPage(source: HTMLElement) {
   const copy = source.cloneNode(true) as HTMLElement;
   copy.inert = true;
   copy.removeAttribute('aria-label');
+  // Never multiply hidden controls or live form fields across the paper strips.
+  copy.querySelectorAll('[hidden]').forEach(node => node.remove());
+  for (const field of copy.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input,textarea')) {
+    const preview = document.createElement('div');
+    preview.className = field.className + ' paper-field';
+    preview.textContent = field.value || field.placeholder;
+    if (!field.value) preview.style.color = 'var(--page-muted)';
+    field.replaceWith(preview);
+  }
+  for (const picker of copy.querySelectorAll('.stamp-picker')) {
+    picker.textContent = [...picker.children].map(node => node.textContent).join('');
+    picker.classList.add('paper-stamps');
+  }
+  for (const row of copy.querySelectorAll('.note-actions, .book-entry-meta')) {
+    row.textContent = [...row.children].map(node => node.textContent).join('　');
+    row.classList.add('paper-meta');
+  }
   for (const el of copy.querySelectorAll('[id], [for], [aria-live]')) {
     el.removeAttribute('id');
     el.removeAttribute('for');
@@ -85,7 +102,7 @@ export function createPageTurn(book: HTMLElement) {
     const width = archive.getBoundingClientRect().width;
     const height = archive.offsetHeight;
     const single = editor.offsetTop !== archive.offsetTop;
-    const count = single ? 12 : 15;
+    const count = single ? 9 : 10;
     const stride = width / count;
     const previous = copyPage(archive);
     const scroll = archive.querySelector('.book-entries')!.scrollTop;
@@ -140,7 +157,7 @@ export function createPageTurn(book: HTMLElement) {
       for (const copy of copies) copy.scrollTop = scroll;
     }
     if (draftScroll) {
-      for (const copy of sheet.querySelectorAll('textarea')) copy.scrollTop = draftScroll;
+      for (const copy of sheet.querySelectorAll('.board-input')) copy.scrollTop = draftScroll;
     }
     sheet.querySelectorAll<HTMLElement>('.paper-strip').forEach((strip, i) => {
       animations.push(strip.animate(strips[i].motion, timing));

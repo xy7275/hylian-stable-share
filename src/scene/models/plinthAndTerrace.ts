@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { batchRigid } from '../batchRigid';
 import {
   createRng,
   extrudePoly,
@@ -219,6 +220,9 @@ export function buildRectangularTerrace(
   root.add(snowCap);
 
   // Lily pads
+  const lilies = new THREE.Group();
+  lilies.name = 'Moat lily pads and lotus blossoms';
+  root.add(lilies);
   const rng = createRng(8811);
   const padGeom = new THREE.CircleGeometry(1, 24, 0.16, Math.PI * 2 - 0.32);
   const pos = padGeom.getAttribute('position');
@@ -250,7 +254,7 @@ export function buildRectangularTerrace(
     padMesh.position.copy(toWorld(x, z, waterY + 0.009));
     padMesh.scale.setScalar(s);
     padMesh.rotation.y = rng() * 6.28;
-    root.add(padMesh);
+    lilies.add(padMesh);
   });
 
   // Lotus blossoms
@@ -265,7 +269,7 @@ export function buildRectangularTerrace(
     const b = buildLotusBlossom(M, s, seed);
     b.position.copy(toWorld(x, z, waterY + 0.035));
     tagInteractive(b, 'pond');
-    root.add(b);
+    lilies.add(b);
   }
 
   for (const [x, z, s] of [[-5.75, 4.86, 0.63], [-3.35, 4.84, 0.55], [-7.84, 1.6, 0.58], [7.84, -2.5, 0.55]]) {
@@ -273,8 +277,9 @@ export function buildRectangularTerrace(
     const bud = buildLotusBud(M, s);
     bud.position.copy(toWorld(x, z, waterY + 0.03));
     tagInteractive(bud, 'pond');
-    root.add(bud);
+    lilies.add(bud);
   }
+  batchRigid(lilies);
 
   const moatLoopPts = roundedRect(outer.x0 + 0.31, outer.x1 - 0.31, outer.z0 + 0.31, outer.z1 - 0.31, 0.3, 3).map(([lx, lz]) => {
     const p = stableGroup.localToWorld(new THREE.Vector3(lx, 0, lz));
